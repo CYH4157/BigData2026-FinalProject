@@ -1,0 +1,16 @@
+<section id="absa-accuracy" class="foot">
+<p class="eyebrow">Tasks 1–2 · Accuracy</p>
+<h2>Larger LLMs extract better; only Kimi-K3 is significant</h2>
+<table class="t">
+<tr><th>Method</th><th>Aspect P</th><th>Aspect R</th><th>Aspect F1</th><th>Polarity acc.</th><th>Aspect + polarity F1 (95% CI)</th><th>vs Qwen3-8B</th></tr>
+<tr class="best"><td>Kimi-K3 (API)</td><td>0.845</td><td>0.867</td><td>0.856</td><td>0.878</td><td>0.751 (0.667–0.821)</td><td>+0.032 to +0.181</td></tr>
+<tr><td>gemma-4-31B (API)</td><td>0.894</td><td>0.743</td><td>0.812</td><td>0.893</td><td>0.725 (0.645–0.796)</td><td>−0.003 to +0.154</td></tr>
+<tr><td>Qwen3.8-27B (local)</td><td>0.847</td><td>0.735</td><td>0.787</td><td>0.904</td><td>0.711 (0.628–0.786)</td><td>−0.014 to +0.151</td></tr>
+<tr><td>Qwen3-8B (local)</td><td>0.696</td><td>0.770</td><td>0.731</td><td>0.885</td><td>0.647 (0.557–0.724)</td><td>—</td></tr>
+<tr><td>reader-small + rules</td><td>0.844</td><td>0.575</td><td>0.684</td><td>0.785</td><td>0.537 (0.449–0.626)</td><td>−0.203 to −0.014</td></tr>
+<tr><td>Keywords + VADER</td><td>0.797</td><td>0.522</td><td>0.631</td><td>0.746</td><td>0.471 (0.366–0.570)</td><td>−0.298 to −0.056</td></tr>
+</table>
+<p class="small">All LLMs use the same prompt and JSON schema. On 200 AI-labelled reviews (a second, weaker reference) the order is the same: Kimi-K3 0.805, Qwen3.8-27B 0.770, Qwen3-8B 0.578.</p>
+<p class="source">50 reviews labelled by a team member before seeing any model output. Bootstrap 95% CI over reviews, 2,000 resamples; last column is the paired difference.</p>
+<aside>同一個 prompt 下，模型越大抽得越準。人工標註 50 則中，Kimi-K3 最好，而且是唯一顯著贏過 Qwen3-8B 的；Qwen3.8-27B 和 gemma 比較好但信賴區間還包含 0。LLM 都顯著贏過小模型和詞典法。200 則 AI 標註的排序一樣，但只當輔助參考。</aside>
+</section>

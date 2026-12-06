@@ -1,0 +1,12 @@
+<section id="absa-methods">
+<p class="eyebrow">Tasks 1–2 · Aspect extraction</p>
+<h2>Three extractors, one output format</h2>
+<div class="row">
+<div class="card accent"><p class="tag">LLM</p><h3>Qwen3-8B with JSON-schema output</h3><p class="small">One call per review returns aspect, evidence quote, polarity and a feature score from −1 to +1.</p></div>
+<div class="card"><p class="tag">Pretrained classifier</p><h3>game-review-reader-small</h3><p class="small">Classifies each claim into 26 subjects and praise / complaint / neutral. Our rules add the feature score.</p></div>
+<div class="card"><p class="tag">Lexicon</p><h3>Keywords + VADER</h3><p class="small">Keyword lists find the aspect, VADER gives the sentiment, the same rules give the feature score.</p></div>
+</div>
+<p class="small"><b>11 aspects</b>, taken from the 26 subjects of game-review-reader-small (bugs merged into performance): story, gameplay, difficulty, graphics, audio, controls, content, performance, price, multiplayer, atmosphere. <b>Feature score:</b> easy ↔ hard for difficulty, short ↔ long for content, quality for the rest.</p>
+<p class="small"><b>Comparison set:</b> 10,719 English training reviews from 100 validation players and their 673 games. <b>Full run:</b> Qwen3-8B and Qwen3.8-27B on all 690,796 training reviews in any language, vLLM on 3 × H100.</p>
+<aside>三種方法輸出同一種格式，所以結果可以直接比較，也可以直接接到 profile。11 個面向是從 reader-small 的 26 個主題中挑出和遊戲特性有關的部分（bugs 併入 performance），不是 Steam Dataset 本身的設計。reader-small 本身不會輸出難易方向，那部分是我們自己寫的規則。比較準確度用 10,719 則英文評論；之後用 Qwen3-8B 和 Qwen3.8-27B 各跑一次全部 69 萬則訓練評論，建兩版完整的 profile。</aside>
+</section>

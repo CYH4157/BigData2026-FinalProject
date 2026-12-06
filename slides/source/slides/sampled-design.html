@@ -1,0 +1,12 @@
+<section id="sampled-design">
+<p class="eyebrow">Task 3 · Evaluation fix</p>
+<h2>Sampled evaluation: each positive against 99 games</h2>
+<div class="row">
+<div class="card"><p class="step">1</p><h3>Sample</h3><p class="small">Pair each held-out positive with 99 unseen games of similar review count (drawn from the 600 nearest by count).</p></div>
+<div class="card"><p class="step">2</p><h3>Rank</h3><p class="small">Every method ranks the same 100 games. Fusion weights are chosen on validation NDCG@10.</p></div>
+<div class="card"><p class="step">3</p><h3>Score</h3><p class="small">HR@10 and NDCG@10 over all 2,126 test players. Random HR@10 = 0.10.</p></div>
+</div>
+<div class="card accent" style="flex:none"><h3>Why match review counts</h3><p class="small">With uniform negatives, “review count only” reached HR@10 = 0.236, as high as our hybrid. With matched negatives it falls to 0.079, below random, so the remaining gains are not a sampling artifact.</p></div>
+<p class="small">Sampled metrics are optimistic and not comparable with full-ranking numbers.</p>
+<aside>每個正解配 99 款評論數相近的遊戲，讓每位測試玩家都能評分。控制評論數之後，「只看評論數」的命中率掉到比亂猜還低，代表後面看到的提升是真的訊號。</aside>
+</section>

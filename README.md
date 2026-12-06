@@ -17,13 +17,15 @@ handoff/                    給第 4、5 項與 Demo 的交接資料（handoff/R
   absa/                     遊戲與玩家 aspect profile（Qwen3-8B 預設，*_q38 為 Qwen3.8-27B）
   recommendation/           候選清單、CF 向量、baseline 結果
   eval/                     統一評估 evaluate_sampled.py 與抽樣評估資料
+deploy/                     三個 LLM 的部署步驟與腳本：qwen3-8b/、qwen3.8-27b/、kimi-k3/
+slides/                     結果投影片（Group02_results.pdf）與 HTML 原始檔
 absa_annotation_human50.xlsx  人工標註（50 則）
 absa_annotation.xlsx          標註表（含 AI-labelled reference，不是人工標註）
 ```
 
 ## 大檔案 / Large files (not in git)
 
-下列檔案超過 15 MB，沒有放進 repo，另外放在雲端空間：**[連結待補]**。下載後放回表中的路徑即可，程式不用改。
+下列檔案超過 15 MB，沒有放進 repo，另外放在 [Google Drive](https://drive.google.com/drive/folders/1UcopNBgYMI0MQ7wZ1DMRNflg5WuqT_2w?usp=drive_link)。下載後放回表中的路徑即可，程式不用改。
 Files over 15 MB are stored separately (link above); put each one back at the path shown.
 
 | 路徑 / Path | 大小 | 內容 |

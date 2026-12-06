@@ -1,0 +1,13 @@
+<section id="takeaways" class="alt">
+<p class="eyebrow">Summary</p>
+<h2>What the results say about our research questions</h2>
+<table class="t">
+<tr><th>Question</th><th>Finding</th><th>Status</th></tr>
+<tr><td>RQ1 · Aspect-aware reranking</td><td>Aspect profiles add +2.5 pt HR@10 on top of review embedding + cross-encoder; holds with Qwen3-8B and Qwen3.8-27B profiles</td><td class="status ok">Supported</td></tr>
+<tr><td>RQ2 · Review sources</td><td>Recommended-review profiles beat Not Recommended ones; coverage differs (97% vs 43%)</td><td class="status">Preliminary</td></tr>
+<tr><td>RQ3 · Complementarity</td><td>Removing CF or semantic lowers Recall@100, significantly</td><td class="status ok">Supported</td></tr>
+<tr><td>ABSA choice</td><td>LLMs beat reader and lexicon significantly; larger LLMs extract better, only Kimi-K3 significantly (n = 50)</td><td class="status ok">Supported</td></tr>
+</table>
+<p class="small">Limitation: reranking gains come from a sampled evaluation; full-ranking recall stays low (3.8% Recall@100) because of sparse histories and per-game review sampling.</p>
+<aside>RQ1 和 RQ3 都有顯著支持。ABSA：LLM 顯著贏過傳統方法，大模型更準，但只有 Kimi-K3 顯著贏過 Qwen3-8B。RQ2 方向清楚，但兩種來源的涵蓋率差很多，還要用兩種評論都有的玩家再確認。所有重排的提升都來自抽樣式評估，不能說實際完整排序會提升這麼多。</aside>
+</section>

@@ -1,0 +1,17 @@
+<section id="rerank" class="foot">
+<p class="eyebrow">Task 3 · Stage 2</p>
+<h2>Review embeddings and a cross-encoder both help</h2>
+<p class="small">Test HR@10, count-matched sampled evaluation (random = 10%)</p>
+<div class="bars" style="gap:14px">
+<div class="bar"><p class="lab">Review count only (check)</p><div class="track"><div class="fill muted" style="width:26.4%"></div></div><p class="val">7.9%</p></div>
+<div class="bar"><p class="lab">CF</p><div class="track"><div class="fill muted" style="width:52.9%"></div></div><p class="val">15.9%</p></div>
+<div class="bar"><p class="lab">Semantic</p><div class="track"><div class="fill muted" style="width:66.2%"></div></div><p class="val">19.9%</p></div>
+<div class="bar"><p class="lab">Base (hybrid)</p><div class="track"><div class="fill muted" style="width:73.2%"></div></div><p class="val">22.0%</p></div>
+<div class="bar"><p class="lab">+ Cross-encoder</p><div class="track"><div class="fill" style="width:81.0%"></div></div><p class="val">24.3%</p></div>
+<div class="bar"><p class="lab">+ Review embedding</p><div class="track"><div class="fill" style="width:91.8%"></div></div><p class="val">27.5%</p></div>
+<div class="bar"><p class="lab"><b>+ Both (best)</b></p><div class="track"><div class="fill hi" style="width:98.8%"></div></div><p class="val">29.7%</p></div>
+</div>
+<p class="small">NDCG@10: Base 0.129 → both 0.176 (+0.037 to +0.055, 95% CI). Review embedding = player’s vs game’s Recommended reviews; cross-encoder = bge-reranker-v2-m3.</p>
+<p class="source">Test set, 2,126 players; weights chosen on validation; bootstrap over players.</p>
+<aside>在控制評論數的抽樣評估下，review embedding 和 cross-encoder 都有顯著幫助，兩者一起最好，HR@10 從 22.0% 升到 29.7%。這是 Stage 2 加入評論訊號有用的初步證據。</aside>
+</section>

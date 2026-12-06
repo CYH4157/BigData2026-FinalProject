@@ -1,0 +1,15 @@
+<section id="retrieval" class="foot">
+<p class="eyebrow">Task 3 · Stage 1</p>
+<h2>Hybrid retrieval beats CF and semantic retrieval alone</h2>
+<p class="small">Test Recall@100 (share of each player’s future games found in the Top-100)</p>
+<div class="bars">
+<div class="bar"><p class="lab">Popularity (review count)</p><div class="track"><div class="fill muted" style="width:0.5%"></div></div><p class="val">0.00%</p></div>
+<div class="bar"><p class="lab">Semantic (Qwen3-Embedding)</p><div class="track"><div class="fill muted" style="width:52.5%"></div></div><p class="val">2.10%</p></div>
+<div class="bar"><p class="lab">CF (implicit ALS)</p><div class="track"><div class="fill muted" style="width:77.5%"></div></div><p class="val">3.10%</p></div>
+<div class="bar"><p class="lab"><b>Hybrid (z-score, CF weight 0.2)</b></p><div class="track"><div class="fill" style="width:94.3%"></div></div><p class="val">3.77%</p></div>
+</div>
+<p>Hybrid − CF: +0.67 pt (95% CI +0.11 to +1.19). Hybrid − semantic: +1.67 pt (+1.03 to +2.27). Random guessing: 0.12%.</p>
+<p class="small">Supports RQ3: removing either component lowers Recall@100. But the absolute recall is low.</p>
+<p class="source">Settings chosen on validation Recall@100: 3 ItemKNN and 5 ALS settings, 2 embedding models × 2 user profiles, 18 fusion settings.</p>
+<aside>整合方法比單用 CF 或語意檢索都好，而且差距的信賴區間不含 0，支持 RQ3。但召回率絕對值很低，下一頁說明原因。</aside>
+</section>

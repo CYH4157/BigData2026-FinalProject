@@ -1,0 +1,11 @@
+<section id="absa-tradeoffs" class="alt">
+<p class="eyebrow">Tasks 1–2 · Trade-offs</p>
+<h2>Accuracy costs throughput</h2>
+<div class="row">
+<div class="card"><p class="big">33 / s</p><h3>Qwen3-8B on 1 × H100</h3><p class="small">All 690,796 training reviews in about 2 hours on 3 GPUs.</p></div>
+<div class="card accent"><p class="big">6.4 / s</p><h3>Qwen3.8-27B on 1 × H100</h3><p class="small">Full run in about 10 hours on 3 GPUs. More precise (0.847 vs 0.696), but 30% fewer opinions.</p></div>
+<div class="card"><p class="big">0.5 / s</p><h3>Kimi-K3 via hosted API</h3><p class="small">Most accurate, but a full run would take about 17 days, so we ran it on evaluation players only.</p></div>
+</div>
+<p class="small"><b>Prompt tuning:</b> a stricter prompt tuned on the AI labels gained +0.04 F1 there but lost 0.04 on the human labels, so we kept the original prompt. Tuning on LLM-made labels learns their bias.</p>
+<aside>越準的模型越慢。Qwen3-8B 三張卡兩小時跑完全部評論；Qwen3.8-27B 要約 10 小時，比較精確但抽到的觀點少三成；Kimi-K3 最準，但國網 API 每秒只能處理約半則，全量要 17 天，所以只跑驗證、測試玩家的評論。另外試過更嚴格的 prompt：在 AI 標註上變好、人工標註上變差，所以維持原本的 prompt。</aside>
+</section>

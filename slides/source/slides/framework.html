@@ -1,0 +1,17 @@
+<section id="framework">
+<p class="eyebrow">Method</p>
+<h2>Retrieve 100 candidates, then rerank them</h2>
+<div class="col" style="gap:16px">
+<div class="row" style="gap:24px">
+<div class="box grow"><h3>Interactions</h3><p class="small">Collaborative filtering: implicit ALS, 256-d</p></div>
+<div class="box grow"><h3>Game descriptions</h3><p class="small">Semantic retrieval: Qwen3-Embedding-0.6B</p></div>
+<div class="box grow"><h3>Historical reviews</h3><p class="small">ABSA profiles and review embeddings</p></div>
+</div>
+<x-shape kind="arrow-down" style="width:48px;height:48px;background:#2563EB;align-self:center"></x-shape>
+<div class="box stage"><h3>Stage 1 · Hybrid retrieval</h3><p class="small">z-score fusion of CF and semantic scores → Top-100 unseen games per player</p></div>
+<x-shape kind="arrow-down" style="width:48px;height:48px;background:#2563EB;align-self:center"></x-shape>
+<div class="box stage"><h3>Stage 2 · Reranking</h3><p class="small">Same 100 candidates + review-embedding match, cross-encoder and (next) aspect profiles → Top-10</p></div>
+</div>
+<p class="small">Language models run offline over reviews; online ranking only combines precomputed scores.</p>
+<aside>第一階段用 CF 加語意檢索找 100 個候選，第二階段在同一組候選上重排。評論相關的特徵都是離線先算好，線上不需要跑語言模型。</aside>
+</section>

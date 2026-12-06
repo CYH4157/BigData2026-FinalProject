@@ -1,0 +1,17 @@
+<section id="profiles">
+<p class="eyebrow">Tasks 1–2 · Profiles</p>
+<h2>Full-scale aspect profiles from 690,796 reviews</h2>
+<table class="t">
+<tr><th>Profile</th><th>Who has one</th><th>Aspects each</th><th>Aspects from one review</th></tr>
+<tr><td>Games</td><td>77,195 of 86,360 candidates (89%)</td><td>6.2</td><td>—</td></tr>
+<tr class="best"><td>Players · all reviews</td><td>2,856 of 2,952 val/test players (97%)</td><td>7.7</td><td>31%</td></tr>
+<tr><td>Players · Recommended only</td><td>2,851 (97%)</td><td>7.4</td><td>35%</td></tr>
+<tr><td>Players · Not Recommended only</td><td>1,273 (43%)</td><td>6.2</td><td>53%</td></tr>
+</table>
+<p class="small">Qwen3-8B shown. The Qwen3.8-27B version covers 70,372 games and 2,734 players with 30% fewer opinions (1.37 M vs 1.94 M).</p>
+<div class="row">
+<div class="card"><h3>How a profile is built</h3><p class="small">Game aspect = mean feature score over its reviews. Player preference = mean of polarity × feature score over the player’s training reviews.</p></div>
+<div class="card accent"><h3>Design issue found</h3><p class="small">For quality aspects, praising a good story and complaining about a bad one both give a positive value: it measures how much a player cares, not a direction.</p></div>
+</div>
+<aside>用 Qwen3-8B 跑完全部 69 萬則訓練評論後，89% 的候選遊戲和 97% 的驗證、測試玩家都有 profile。玩家的面向分數只有 31% 來自單一則評論。只用 Not Recommended 評論的話，只有 43% 的玩家有 profile，這會影響 RQ2 的比較。Qwen3.8-27B 版涵蓋 70,372 款遊戲、2,734 位玩家，觀點少三成。非難易、長短的面向，偏好值代表「在意程度」而不是方向。</aside>
+</section>

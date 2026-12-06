@@ -1,0 +1,19 @@
+<section id="data" class="alt foot">
+<p class="eyebrow">Data</p>
+<h2>Steam Dataset 2025 with a strict temporal split</h2>
+<div class="row">
+<div class="col grow"><p class="big" style="font-size:60px">1,027,808</p><p class="small">player–app interactions (games and DLC, latest review per pair)</p></div>
+<div class="col grow"><p class="big" style="font-size:60px">690,075</p><p class="small">players</p></div>
+<div class="col grow"><p class="big" style="font-size:60px">86,360</p><p class="small">candidate apps (≥ 1 Recommended review in training)</p></div>
+<div class="col grow"><p class="big" style="font-size:60px">84.2%</p><p class="small">of players have only one review</p></div>
+</div>
+<table class="t">
+<tr><th>Split</th><th>Period (2025)</th><th>Contents</th></tr>
+<tr><td>Train</td><td>before Aug 12</td><td>558,040 Recommended · 198,009 Not Recommended</td></tr>
+<tr><td>Validation</td><td>Aug 12 – Aug 18</td><td>1,375 players · 2,359 positives (used for every tuning choice)</td></tr>
+<tr><td>Test</td><td>Aug 19 – Sep 6</td><td>2,126 players · 4,249 positives (scored once)</td></tr>
+</table>
+<p class="small">Evaluation players have ≥ 3 Recommended reviews in training. A positive must be created inside its window, so later edits of old reviews do not leak.</p>
+<p class="source">Source: Steam Dataset 2025 (Fountain, 2025), public Steam API snapshot collected Aug–Sep 2025</p>
+<aside>切分方式完全重現我們上次投影片第 6 頁的數字。測試正解要求「在該期間內建立」，避免舊評論後來被編輯而洩漏。所有參數只用驗證集挑選，測試集只評一次。</aside>
+</section>
