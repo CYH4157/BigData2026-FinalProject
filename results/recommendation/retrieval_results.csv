@@ -1,0 +1,5 @@
+method,chosen_on_val,val_recall@100,test_recall@100
+Popularity,count,0.0,0.0
+CF,ALS f=256 reg=10 alpha=40,0.0643,0.031
+Semantic,qwen max,0.0412,0.021
+Hybrid,"z-score, CF weight 0.2",0.0798,0.0377

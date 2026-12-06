@@ -1,0 +1,10 @@
+method,weights,val_ndcg@10,test_ndcg@10,test_hr@10,ndcg_gain_from_aspect_95ci,recommended_minus_not_95ci
+Aspect only (all reviews),,0.1105,0.0838,0.1738,,
+Base (hybrid),,0.1825,0.1292,0.2197,,
+Base + aspect (all reviews),aspect_all*0.75,0.2028,0.1476,0.2576,+0.0126 to +0.0243,
+Base + aspect (Recommended reviews),aspect_recommended*0.75,0.2036,0.1478,0.2562,+0.0123 to +0.0247,+0.0028 to +0.0152
+Base + aspect (Not Recommended reviews),aspect_not_recommended*0.75,0.1881,0.1388,0.2401,+0.0057 to +0.0135,
+Base + review embedding,review_qwen*1,0.214,0.1598,0.2754,,
+Base + review embedding + aspect,review_qwen*1 aspect_all*0.75,0.2308,0.1746,0.2998,+0.0088 to +0.0210,
+Base + review embedding + cross-encoder,review_qwen*1.5 cross*0.3,0.2231,0.1755,0.2965,,
+Base + review embedding + cross-encoder + aspect,review_qwen*1 cross*0.3 aspect_all*0.75,0.2385,0.1849,0.3169,+0.0027 to +0.0161,

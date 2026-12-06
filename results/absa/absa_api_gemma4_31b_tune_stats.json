@@ -1,0 +1,12 @@
+{
+  "method": "gemma-4-31B-it via https://inner-medusa.genai.nchc.org.tw/v1 prompt v1",
+  "reviews": 250,
+  "seconds": 8.6,
+  "reviews_per_sec": 29.0,
+  "hardware": "hosted API",
+  "failed": 0,
+  "first_errors": [],
+  "opinions": 481,
+  "evidence_not_verbatim": 0.0125,
+  "reviews_with_aspect": 0.872
+}

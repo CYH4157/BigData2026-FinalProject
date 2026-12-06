@@ -1,0 +1,10 @@
+{
+  "method": "keywords + VADER + rules",
+  "reviews": 10719,
+  "seconds": 3.8,
+  "reviews_per_sec": 2831.4,
+  "hardware": "CPU (64 cores)",
+  "opinions": 20618,
+  "reviews_with_aspect": 0.7454,
+  "note": "single process"
+}

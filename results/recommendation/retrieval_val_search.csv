@@ -1,0 +1,32 @@
+group,setting,val_recall@100
+Popularity,count,0.0
+CF,ItemKNN beta=0,0.0521
+CF,ItemKNN beta=0.5,0.0583
+CF,ItemKNN beta=1,0.0599
+CF,ALS f=64 reg=1 alpha=10,0.0349
+CF,ALS f=128 reg=1 alpha=10,0.0424
+CF,ALS f=128 reg=10 alpha=10,0.0385
+CF,ALS f=128 reg=1 alpha=40,0.0543
+CF,ALS f=256 reg=10 alpha=40,0.0643
+Semantic,bge mean,0.0286
+Semantic,bge max,0.0381
+Semantic,qwen mean,0.0213
+Semantic,qwen max,0.0412
+Hybrid,"z-score, CF weight 0.1",0.0627
+Hybrid,"RRF, CF weight 0.1",0.0406
+Hybrid,"z-score, CF weight 0.2",0.0798
+Hybrid,"RRF, CF weight 0.2",0.0409
+Hybrid,"z-score, CF weight 0.3",0.0769
+Hybrid,"RRF, CF weight 0.3",0.0472
+Hybrid,"z-score, CF weight 0.4",0.0739
+Hybrid,"RRF, CF weight 0.4",0.061
+Hybrid,"z-score, CF weight 0.5",0.0691
+Hybrid,"RRF, CF weight 0.5",0.0688
+Hybrid,"z-score, CF weight 0.6",0.0684
+Hybrid,"RRF, CF weight 0.6",0.0758
+Hybrid,"z-score, CF weight 0.7",0.0678
+Hybrid,"RRF, CF weight 0.7",0.0685
+Hybrid,"z-score, CF weight 0.8",0.0657
+Hybrid,"RRF, CF weight 0.8",0.0665
+Hybrid,"z-score, CF weight 0.9",0.0651
+Hybrid,"RRF, CF weight 0.9",0.0651

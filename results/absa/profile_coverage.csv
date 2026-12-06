@@ -1,0 +1,4 @@
+method,games_with_profile,aspects_per_game,players_with_profile,aspects_per_player,player_aspects_from_1_review
+llm,0.955,8.33,1.0,7.89,0.311
+reader,0.924,6.228,0.99,5.788,0.455
+vader,0.93,6.741,0.97,6.155,0.412

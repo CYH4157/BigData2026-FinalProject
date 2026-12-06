@@ -1,0 +1,6 @@
+{
+  "Popularity": "count",
+  "CF": "ALS f=256 reg=10 alpha=40",
+  "Semantic": "qwen max",
+  "Hybrid": "z-score, CF weight 0.2"
+}

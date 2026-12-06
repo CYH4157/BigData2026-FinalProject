@@ -1,0 +1,11 @@
+{
+  "method": "game-review-reader-small + rules",
+  "reviews": 10719,
+  "seconds": 557.0,
+  "reviews_per_sec": 19.2,
+  "hardware": "CPU (64 cores)",
+  "opinions": 18471,
+  "reviews_with_aspect": 0.7808,
+  "claims": 85354,
+  "claims_answered": 0.7064
+}

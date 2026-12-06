@@ -1,0 +1,7 @@
+reference,method,aspect_precision,aspect_recall,aspect_f1,polarity_accuracy,aspect+polarity_f1,axis_accuracy,axis_n,joint_f1_95ci
+AI-labelled (n=200),llm,0.554,0.783,0.649,0.887,0.575,0.81,63.0,0.532-0.619
+AI-labelled (n=200),reader,0.863,0.611,0.715,0.818,0.585,0.367,30.0,0.534-0.633
+AI-labelled (n=200),vader,0.786,0.611,0.688,0.655,0.45,0.686,35.0,0.394-0.509
+human (n=47),llm,0.724,0.785,0.753,0.893,0.673,0.875,16.0,0.589-0.753
+human (n=47),reader,0.84,0.589,0.692,0.778,0.538,0.727,11.0,0.446-0.622
+human (n=47),vader,0.819,0.551,0.659,0.746,0.492,0.786,14.0,0.391-0.593

@@ -1,0 +1,11 @@
+{
+  "method": "Qwen/Qwen3-8B",
+  "reviews": 10719,
+  "seconds": 323.8,
+  "reviews_per_sec": 33.1,
+  "hardware": "1x H100 NVL",
+  "json_failed": 18,
+  "opinions": 35877,
+  "evidence_not_verbatim": 0.0995,
+  "reviews_with_aspect": 0.9423
+}

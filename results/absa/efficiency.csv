@@ -1,0 +1,4 @@
+method_id,method,reviews,seconds,reviews_per_sec,hardware,json_failed,opinions,evidence_not_verbatim,reviews_with_aspect,claims,claims_answered,note
+llm,Qwen/Qwen3-8B,10719,323.8,33.1,1x H100 NVL,18.0,35877,0.0995,0.9423,,,
+reader,game-review-reader-small + rules,10719,557.0,19.2,CPU (64 cores),,18471,,0.7808,85354.0,0.7064,
+vader,keywords + VADER + rules,10719,3.8,2831.4,CPU (64 cores),,20618,,0.7454,,,single process

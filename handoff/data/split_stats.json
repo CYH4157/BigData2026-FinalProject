@@ -1,0 +1,12 @@
+{
+  "interactions": 1027808,
+  "players": 690075,
+  "apps": 112641,
+  "train_recommended": 558040,
+  "train_not_recommended": 198009,
+  "candidates": 86360,
+  "val_players": 1375,
+  "val_positives": 2359,
+  "test_players": 2126,
+  "test_positives": 4249
+}

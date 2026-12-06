@@ -1,0 +1,8 @@
+method,weights,val_ndcg@10,test_ndcg@10,test_hr@10,ndcg_diff_vs_base_95ci
+Review count only (sanity check),,0.1199,0.0931,0.2364,-0.0559 to -0.0301
+CF,,0.1789,0.1273,0.2105,-0.0200 to +0.0022
+Semantic,,0.1393,0.1075,0.1946,-0.0358 to -0.0223
+Base (hybrid),,0.1863,0.1364,0.231,+0.0000 to +0.0000
+Base + review embedding,review_qwen*3,0.255,0.2235,0.3858,+0.0753 to +0.0980
+Base + cross-encoder,cross*0.3,0.1922,0.1466,0.2468,+0.0052 to +0.0151
+Base + both,review_qwen*3 cross*0.5,0.2638,0.2313,0.3993,+0.0838 to +0.1059

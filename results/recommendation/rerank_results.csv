@@ -1,0 +1,6 @@
+method,setting,val_ndcg@10,test_ndcg@10,test_recall@10
+Base (hybrid order),-*0 -*0,0.0229,0.0066,0.0106
++ Review embedding,review_bge*0.1 -*0,0.023,0.0066,0.0106
++ Cross-encoder,-*0 cross*0.75,0.0254,0.0081,0.0118
++ Both,review_bge*0.2 cross*0.75,0.0258,0.0084,0.0123
+Cross-encoder alone,,0.0154,0.0054,0.0096

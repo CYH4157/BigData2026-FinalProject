@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+results/absa/absa_llm_full.parquet
+results/recommendation/cf_item_embeddings_f16.npz
+handoff/absa/absa_llm_full.parquet
+handoff/absa/absa_llm_q38_full.parquet
+handoff/data/interactions.parquet
+handoff/data/items.parquet
+handoff/recommendation/cf_item_embeddings_f16.npz

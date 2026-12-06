@@ -1,0 +1,10 @@
+{
+  "method": "Qwen/Qwen3.8-27B-FP8 prompt v1",
+  "reviews": 253,
+  "seconds": 50.4,
+  "reviews_per_sec": 5.0,
+  "hardware": "1x H100 NVL",
+  "json_failed": 0,
+  "evidence_not_verbatim": 0.012,
+  "reviews_with_aspect": 0.8221
+}
