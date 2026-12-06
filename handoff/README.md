@@ -1,7 +1,7 @@
 # Group 02 交接資料 / Handoff package
 
-Steam Dataset 2025 上的 aspect-aware 兩階段遊戲推薦。這個資料夾放的是第 1–3 項（江衍涵）的結果，給第 4、5 項和 Demo 使用。
-Aspect-aware two-stage game recommendation on the Steam Dataset 2025. This folder holds the outputs of tasks 1–3 for tasks 4, 5 and the demo.
+Steam Dataset 2025 上的 aspect-aware 兩階段遊戲推薦。這個資料夾放的是第 1–3 項的結果，給後續的模型、融合和 Demo 使用。
+Aspect-aware two-stage game recommendation on the Steam Dataset 2025. This folder holds the outputs of tasks 1–3 for the later modelling, fusion and demo work.
 
 > **兩個版本 / Two versions:** ABSA profile 有兩版，欄位完全相同，換檔名即可。
 > Two versions of the aspect profiles, with identical columns; switch by file name.
@@ -15,12 +15,12 @@ Aspect-aware two-stage game recommendation on the Steam Dataset 2025. This folde
 
 ---
 
-## 誰用什麼 / Who needs what
+## 用途對照 / What to use for what
 
-| 組員 / Member | 主要檔案 / Main files |
+| 用途 / Use | 主要檔案 / Main files |
 |---|---|
-| 陳威愷（第 5 項：profile 匹配、面向權重、融合） | `absa/profile_*`、`eval/`、`recommendation/candidates_*_scored.parquet` |
-| 游惠晴（第 4 項：AlphaFree / LightGCN） | `data/`、`eval/`（用同一套評估比較），`recommendation/cf_*`（ALS baseline） |
+| Profile 匹配、面向權重、融合 | `absa/profile_*`、`eval/`、`recommendation/candidates_*_scored.parquet` |
+| 圖模型（AlphaFree / LightGCN） | `data/`、`eval/`（用同一套評估比較），`recommendation/cf_*`（ALS baseline） |
 | Demo / 投影片 | `absa/absa_llm_full.parquet`（引文 evidence）、`absa/reference_253/` |
 
 **最重要的約定 / The one rule:** 大家都用 `data/` 的切分和 `eval/evaluate_sampled.py` 評分，數字才能放在同一張表。
@@ -39,7 +39,7 @@ Games and DLC only; latest review per (user, app). Train before 2025-08-12, val 
 | `items.parquet` | appid, name, type, short_description, genres, text | 86,360 款候選遊戲；`text` = 名稱 + 類型 + 簡介 |
 | `val.parquet` / `test.parquet` | user, appid | 正解：驗證 1,375 人 2,359 個，測試 2,126 人 4,249 個 |
 
-評論全文（339 MB）沒有放進來，需要的話跟江衍涵拿。Full review text (339 MB) is available on request.
+評論全文（339 MB）沒有放進來，需要的話另外索取。Full review text (339 MB) is available on request.
 
 ## 2. `absa/` 面向抽取與 profile / Aspect extraction and profiles
 
@@ -55,7 +55,7 @@ Games and DLC only; latest review per (user, app). Train before 2025-08-12, val 
 - **`feature` 的意思 / meaning of `feature`**：difficulty 是 easy(−1) ↔ hard(+1)，content 是 short(−1) ↔ long(+1)，**其他面向是品質** terrible(−1) ↔ amazing(+1)。
 - **遊戲 profile**：該遊戲所有訓練評論的 `feature` 平均（`n` = 幾則評論提到）。涵蓋 77,195 / 86,360 款（q38：70,372）。`n` 小的分數不穩定，我們用 n / (n + 3) 縮小。
 - **玩家 profile**：玩家訓練評論的 `polarity × feature` 平均，只算驗證／測試玩家（2,952 人中 2,856 人有；q38：2,734）。`source` = all / recommended / not_recommended（RQ2 用）。
-- **⚠ 注意 / Caution**：difficulty 和 content 的玩家分數是**方向**（喜歡難／長 → 正）。其他面向的玩家分數是**在意程度**：稱讚好劇情（+1 × +0.5）和抱怨爛劇情（−1 × −0.5）都得正值。所以「玩家 × 遊戲」的內積代表「玩家在意的面向，這款遊戲做得好不好」。改進這個匹配方式正是第 5 項的空間。
+- **⚠ 注意 / Caution**：difficulty 和 content 的玩家分數是**方向**（喜歡難／長 → 正）。其他面向的玩家分數是**在意程度**：稱讚好劇情（+1 × +0.5）和抱怨爛劇情（−1 × −0.5）都得正值。所以「玩家 × 遊戲」的內積代表「玩家在意的面向，這款遊戲做得好不好」。這個匹配方式還有改進空間。
   For difficulty/content the player score is a direction; for the other aspects it measures how much the player cares, not which way.
 
 `reference_253/`：253 則有標註的評論上，六種方法（Qwen3-8B、Qwen3.8-27B、gemma-4-31B、Kimi-K3、reader-small、VADER）的抽取結果、原文（`reviews_253.parquet`）和比較表（`model_comparison.csv`）。**只涵蓋這 253 則**，適合報告和 Demo 舉例，不能拿來建 profile。
@@ -109,4 +109,3 @@ python evaluate_sampled.py score --val my_val.parquet --test my_test.parquet --a
 - 84% 的玩家只有一則評論，玩家歷史很稀疏。
 - ABSA 準確度用 50 則人工標註驗證（`reference_253/model_comparison.csv`）。另有 200 則是 AI（Claude）標註，報告要寫 "AI-labelled reference"，不能說是人工標註。
 - 資料來源：Fountain, D. (2025). The Steam Dataset 2025 (v1.0.0). Zenodo. doi:10.5281/zenodo.17266923
-- 有問題找江衍涵。
