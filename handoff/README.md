@@ -12,6 +12,8 @@ Aspect-aware two-stage game recommendation on the Steam Dataset 2025. This folde
 > | Qwen3.8-27B | `*_q38.parquet`、npz 的 `aspect_q38` | 抽取較準（人工標註 F1 0.711 vs 0.647），aspect 單獨加進 Base 的增益較大，但觀點較少（137 萬、70,372 款）/ more accurate, larger gain over Base, lower coverage |
 >
 > 兩版最佳組合的差距不顯著（測試 NDCG@10 0.1849 vs 0.1895，95% CI −0.010 ~ +0.001）。The two best combinations are not significantly different.
+>
+> **Kimi-K3 玩家 profile**（`profile_player_kimi.parquet`）：Kimi 只跑了驗證／測試玩家的評論，所以只有玩家 profile。搭配 Qwen3.8-27B 遊戲 profile 時，和 Qwen3.8-27B 玩家 profile 表現相同（差距不顯著），兩者都比 Qwen3-8B 玩家 profile 好。遊戲和玩家最好用同一個模型的 profile。
 
 ---
 
@@ -49,7 +51,7 @@ Games and DLC only; latest review per (user, app). Train before 2025-08-12, val 
 |---|---|
 | `absa_llm_full.parquet`（Qwen3-8B）/ `absa_llm_q38_full.parquet`（Qwen3.8-27B） | recommendationid, aspect, evidence, polarity, feature, grounded |
 | `profile_game_full.parquet` / `profile_game_q38.parquet` | appid, aspect, score, n, praise_share |
-| `profile_player_full.parquet` / `profile_player_q38.parquet` | user, aspect, score, n, source |
+| `profile_player_full.parquet` / `profile_player_q38.parquet` / `profile_player_kimi.parquet`（Kimi-K3，只有玩家） | user, aspect, score, n, source |
 
 - **`absa_llm_full`**：全部 690,796 則訓練評論（所有語言）。`polarity` ∈ praise / complaint / neutral；`feature` ∈ {−1, −0.5, 0, 0.5, 1}；`evidence` 是模型引用的原文片段，`grounded` = 引文是否真的出現在評論裡（約 87% 是）。
 - **`feature` 的意思 / meaning of `feature`**：difficulty 是 easy(−1) ↔ hard(+1)，content 是 short(−1) ↔ long(+1)，**其他面向是品質** terrible(−1) ↔ amazing(+1)。
@@ -69,6 +71,7 @@ Outputs of six extractors on the 253 labelled reviews only; for the report and d
 | `cf_user_embeddings.npz`、`cf_item_embeddings_f16.npz` | ALS（256 維，f=256, reg=10, alpha=40）的玩家／遊戲向量；鍵 `user`/`appid` + `emb` |
 | `retrieval_results.csv` | 完整排序 Recall@100：CF 0.031、語意 0.021、hybrid 0.038（測試集） |
 | `sampled_results_matched.csv`、`aspect_rerank_results.csv`（Qwen3-8B）、`aspect_rerank_results_q38.csv`（Qwen3.8-27B） | 抽樣評估的重排結果 |
+| `player_profile_comparison{,_ci}.csv` | 遊戲 profile 固定 Qwen3.8-27B，比較三種玩家 profile（Qwen3-8B、Qwen3.8-27B、Kimi-K3） |
 
 完整排序的 Recall@100 很低，Top-100 只涵蓋 3.2% 的測試正解，所以重排改用下面的抽樣評估。
 Full-ranking recall is low (Top-100 holds 3.2% of test positives), so reranking is evaluated with the sampled protocol below.

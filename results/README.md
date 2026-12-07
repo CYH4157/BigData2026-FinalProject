@@ -112,6 +112,34 @@ LLM 在 AI 標註上 precision 偏低（508 個預測對 360 個答案），所�
 - 最強組合兩版差距不顯著：27B − 8B 為 −0.0101 到 +0.0009（成對 bootstrap）。驗證集反而是 27B 較高（0.2385 vs 0.2319）。
 - 兩版的 RQ1、RQ2 結論一致。
 
+### 玩家 profile 用哪個模型抽？Kimi-K3 vs Qwen3.8-27B vs Qwen3-8B（`code/14_player_profile_compare.py`，結果 `recommendation/player_profile_comparison{,_ci}.csv`）
+
+Kimi-K3 太慢，只跑了驗證／測試玩家的全部訓練評論（36,312 則，97,138 個觀點，`absa/absa_api_kimik3_players.parquet`），所以只能建玩家 profile（`absa/profile_player_kimi.parquet`）。這裡**遊戲 profile 固定用 Qwen3.8-27B**，只換玩家 profile。為了公平，主要數字只算三版都有玩家 profile 的 1,972 位測試玩家（CI 也是）。
+
+| 玩家 profile | 有 profile 的玩家 | 只用 aspect | Base + aspect | Base + review + cross + aspect |
+|---|---|---|---|---|
+| Qwen3-8B | 2,856 | 0.0848 | 0.1482 | 0.1800 |
+| Qwen3.8-27B | 2,734 | 0.0863 | 0.1492 | **0.1872** |
+| Kimi-K3 | 2,833 | **0.0903** | **0.1501** | 0.1862 |
+| 不用 aspect | — | — | 0.1294（Base） | 0.1773 |
+
+（測試 NDCG@10，1,972 位共同玩家）
+
+成對 bootstrap（NDCG@10 差，95% CI）：
+
+| 比較 | Base + aspect | Base + review + cross + aspect |
+|---|---|---|
+| Kimi-K3 − Qwen3.8-27B | +0.0009（−0.0027 到 +0.0046） | −0.0010（−0.0043 到 +0.0023） |
+| Kimi-K3 − Qwen3-8B | +0.0019（−0.0030 到 +0.0069） | **+0.0062（+0.0008 到 +0.0117）** |
+| Qwen3.8-27B − Qwen3-8B | +0.0011（−0.0042 到 +0.0059） | **+0.0072（+0.0017 到 +0.0128）** |
+| 加 aspect 的增益（Kimi-K3） | +0.0208（+0.0141 到 +0.0272） | +0.0089（+0.0018 到 +0.0161） |
+
+- 在最強的組合裡，用 27B 或 Kimi 抽的玩家 profile 都顯著比 Qwen3-8B 好；但 Kimi 和 27B 之間沒有差別。抽取準確度提升到 27B 的程度後，對推薦就沒有額外幫助了。
+- 只用 aspect 時 Kimi 最高（0.0903），但加進其他訊號後優勢消失。
+- 遊戲和玩家 profile 混用不同模型會變差：Qwen3-8B 玩家 + 27B 遊戲的最強組合是 0.1772（全部玩家），低於兩邊都用 Qwen3-8B 的 0.1895。兩邊用同一個模型比較好。
+- RQ2 在三版都成立（Recommended − Not Recommended：Qwen3-8B +0.0129、27B +0.0096、Kimi +0.0128，CI 都不含 0）。
+- Kimi 有 82 則評論第一次回傳空內容（推理用完 token），正以 `--max-tokens 16000` 補跑；只佔 0.2%，補完後會重跑確認。
+
 ## 第 3 項：檢索 Recall@100（測試集 2,126 位玩家、86,360 款候選）
 
 | 方法 | 驗證集 | 測試集 |

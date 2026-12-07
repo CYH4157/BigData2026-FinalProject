@@ -1,0 +1,16 @@
+{
+  "method": "Kimi-K3 via https://inner-medusa.genai.nchc.org.tw/v1 prompt v1",
+  "reviews": 36312,
+  "seconds_this_run": 99933.1,
+  "reviews_per_sec": 0.36,
+  "hardware": "hosted API",
+  "failed": 82,
+  "first_errors": [
+    "JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+    "JSONDecodeError: Expecting value: line 1 column 1 (char 0)",
+    "JSONDecodeError: Expecting value: line 1 column 1 (char 0)"
+  ],
+  "opinions": 97138,
+  "evidence_not_verbatim": 0.0027,
+  "reviews_with_aspect": 0.8555
+}
