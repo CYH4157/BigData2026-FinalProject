@@ -1,10 +1,12 @@
 """Compare extraction models on the same 250 labelled reviews (prompt v1 for every LLM).
 
-Reference 1: human labels (n=47, the main test). Reference 2: AI-labelled 200 (labelled by Claude;
+Reference 1: human labels (n=50, the main test). Reference 2: AI-labelled 200 (labelled by Claude;
 none of the compared models is Claude, but those labels are stricter than the human ones).
 Each model is compared with Qwen3-8B by a paired bootstrap over reviews.
 
-Usage: python 13_compare_models.py <results_dir> <human.xlsx> <ai_labels.xlsx>
+Usage: python 13_compare_models.py <results_dir> <human.xlsx> <ai_labels.xlsx> [output.csv]
+  human.xlsx can also be the consensus sheet from 15_annotator_agreement.py; give an output name then,
+  e.g. model_comparison_consensus.csv, so model_comparison.csv is kept.
 """
 import json
 import sys
@@ -99,4 +101,4 @@ for k, v in MODELS.items():
                       "failed": s.get("failed", s.get("json_failed"))})
 print(res.drop(columns=["axis_n"]).to_string(index=False))
 print(pd.DataFrame(speed).to_string(index=False))
-res.to_csv(d / "model_comparison.csv", index=False)
+res.to_csv(d / (sys.argv[4] if len(sys.argv) > 4 else "model_comparison.csv"), index=False)

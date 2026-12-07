@@ -24,6 +24,7 @@ Aspect-aware two-stage game recommendation on the Steam Dataset 2025. This folde
 | Profile 匹配、面向權重、融合 | `absa/profile_*`、`eval/`、`recommendation/candidates_*_scored.parquet` |
 | 圖模型（AlphaFree / LightGCN） | `data/`、`eval/`（用同一套評估比較），`recommendation/cf_*`（ALS baseline） |
 | Demo / 投影片 | `absa/absa_llm_full.parquet`（引文 evidence）、`absa/reference_253/` |
+| 第二位標註者（標註者一致性） | `annotation/`：空白標註表和步驟說明 |
 
 **最重要的約定 / The one rule:** 大家都用 `data/` 的切分和 `eval/evaluate_sampled.py` 評分，數字才能放在同一張表。
 Use the split in `data/` and score with `eval/evaluate_sampled.py`, so all numbers are comparable.
