@@ -1,0 +1,86 @@
+
+====================================================================================================
+01_prepare.py on toy data
+====================================================================================================
+
+--- after 01_prepare.py:27
+VAL = 1754956800 (2025-08-12 UTC)  TEST = 1755561600
+
+--- after 01_prepare.py:33
+15 raw reviews, 6 apps
+
+--- after 01_prepare.py:35
+apps kept: [10, 20, 40, 50, 60] (music 30 dropped)
+
+--- after 01_prepare.py:36
+14 reviews left; review 4 gone: True
+
+--- after 01_prepare.py:39
+after keeping the latest (player, app):
+ recommendationid user  appid  voted_up                            review_text
+                1    A     10      True                                train +
+                2    A     20      True                                train +
+                3    A     40      True                   train + (DLC counts)
+                5    A     50      True                           val positive
+                6    A     60      True                          test positive
+                7    B     10      True                                train +
+                8    B     50      True                                train +
+                9    B     40     False                                train -
+               10    B     20      True   B has only 2 train + -> not a target
+               12    C     10      True edited in test window, created in June
+               13    C     20      True                                train +
+               14    C     50      True                                train +
+               15    C     60      True         train + (makes 60 a candidate)
+
+--- after 01_prepare.py:45
+ recommendationid user  appid split  voted_up                            review_text
+                1    A     10 train      True                                train +
+                2    A     20 train      True                                train +
+                3    A     40 train      True                   train + (DLC counts)
+                5    A     50   val      True                           val positive
+                6    A     60  test      True                          test positive
+                7    B     10 train      True                                train +
+                8    B     50 train      True                                train +
+                9    B     40 train     False                                train -
+               10    B     20  test      True   B has only 2 train + -> not a target
+               12    C     10  test      True edited in test window, created in June
+               13    C     20 train      True                                train +
+               14    C     50 train      True                                train +
+               15    C     60 train      True         train + (makes 60 a candidate)
+
+--- after 01_prepare.py:49
+train positives per player: {'A': 3, 'B': 2, 'C': 3}
+eligible: ['A', 'C']
+
+--- after 01_prepare.py:50
+candidates (>=1 train positive): [10, 20, 40, 50, 60] -> 40 is a candidate, 30 never was
+
+--- after 01_prepare.py:59
+val targets:
+user  appid
+   A     50
+test targets:
+user  appid
+   A     60
+review 10 (B) missing: B not eligible; review 12 (C) missing: created before Aug 19
+
+--- after 01_prepare.py:71
+ appid        genres                                text
+    10 Action, Indie     Hades. Action, Indie. roguelike
+    20         Indie          Celeste. Indie. platformer
+    40                          Hades DLC. . new weapons
+    50                                Stardew. . farming
+    60        Action Hollow Knight. Action. metroidvania
+{
+  "interactions": 13,
+  "players": 3,
+  "apps": 5,
+  "train_recommended": 8,
+  "train_not_recommended": 1,
+  "candidates": 5,
+  "val_players": 1,
+  "val_positives": 1,
+  "test_players": 1,
+  "test_positives": 1
+}
+Matches slide 6: NO {'interactions': (13, 1027808), 'players': (3, 690075), 'apps': (5, 112641), 'train_recommended': (8, 558040), 'train_not_recommended': (1, 198009), 'candidates': (5, 86360), 'test_players': (1, 2126), 'test_positives': (1, 4249)}

@@ -1,0 +1,142 @@
+mini folder: 79 reviews of 3 games (3 by the player), 280 opinions
+
+====================================================================================================
+11_profiles_full.py
+====================================================================================================
+
+--- after 11_profiles_full.py:29
+x = concat of 3 shards: 280 rows; columns ['recommendationid', 'aspect', 'evidence', 'polarity', 'feature', 'grounded']
+
+--- after 11_profiles_full.py:45
+merge with reviews.parquet (validate='many_to_one': each opinion has exactly one review) -> 280 rows
+
+--- after 11_profiles_full.py:46
+preference = POLARITY[polarity] * feature   (the player's own rows)
+ recommendationid              user   appid  voted_up      aspect  polarity  feature  preference
+         50671479 76561197966499953 1041690      True     content    praise      0.5         0.5
+         50671479 76561197966499953 1041690      True       price    praise      1.0         1.0
+         53988143 76561197966499953  789090      True    gameplay    praise      0.5         0.5
+         53988143 76561197966499953  789090      True       price    praise      0.5         0.5
+         53988143 76561197966499953  789090      True       story   neutral      0.0         0.0
+         71351246 76561197966499953 1198290      True    controls    praise      0.5         0.5
+         71351246 76561197966499953 1198290      True    graphics   neutral      0.5         0.0
+         71351246 76561197966499953 1198290      True       price complaint     -0.5         0.5
+         71351246 76561197966499953 1198290      True multiplayer    praise      1.0         1.0
+
+--- after 11_profiles_full.py:50
+game profile = mean feature per (appid, aspect)
+  appid      aspect  score  n  praise_share
+ 789090  atmosphere  0.545 11         0.818
+ 789090       audio  0.433 15         0.600
+ 789090     content  0.033 15         0.400
+ 789090    controls  0.269 26         0.615
+ 789090  difficulty  0.227 11         0.545
+ 789090    gameplay  0.574 27         0.852
+ 789090    graphics  0.762 21         0.905
+ 789090 multiplayer  0.136 11         0.455
+ 789090 performance  0.167 15         0.467
+ 789090       price  0.393 14         0.643
+ 789090       story  0.286  7         0.429
+1041690  atmosphere  0.167  6         0.333
+1041690       audio  0.000  6         0.333
+1041690     content -0.267 15         0.267
+1041690    controls  0.000  6         0.167
+1041690  difficulty  0.000  4         0.000
+1041690    gameplay  0.364 11         0.727
+1041690    graphics  0.312  8         0.625
+1041690 multiplayer -0.062  8         0.125
+1041690 performance -0.143  7         0.000
+1041690       price  0.111  9         0.444
+1041690       story  0.167  3         0.333
+1198290  atmosphere  0.750  2         1.000
+1198290       audio -1.000  1         0.000
+1198290     content  0.500  1         1.000
+1198290    controls -0.125  4         0.250
+1198290  difficulty  0.250  2         0.500
+1198290    gameplay  0.600  5         1.000
+1198290    graphics  0.667  3         0.667
+1198290 multiplayer  1.000  1         1.000
+1198290 performance  1.000  2         1.000
+1198290       price  0.333  3         0.667
+
+--- after 11_profiles_full.py:52
+eval_users = [np.int64(76561197966499953)]
+
+--- after 11_profiles_full.py:57
+player profile (three sources):
+             user      aspect  score  n      source
+76561197966499953     content  0.500  1         all
+76561197966499953    controls  0.500  1         all
+76561197966499953    gameplay  0.500  1         all
+76561197966499953    graphics  0.000  1         all
+76561197966499953 multiplayer  1.000  1         all
+76561197966499953       price  0.667  3         all
+76561197966499953       story  0.000  1         all
+76561197966499953     content  0.500  1 recommended
+76561197966499953    controls  0.500  1 recommended
+76561197966499953    gameplay  0.500  1 recommended
+76561197966499953    graphics  0.000  1 recommended
+76561197966499953 multiplayer  1.000  1 recommended
+76561197966499953       price  0.667  3 recommended
+76561197966499953       story  0.000  1 recommended
+opinions 280; reviews with any aspect 75
+games with a profile: 3 / 3 candidates; aspects per game 10.67
+players (all): 1 / 1; aspects per player 7.00; from one review 0.86
+players (recommended): 1 / 1; aspects per player 7.00; from one review 0.86
+
+====================================================================================================
+by hand, the player's price score
+====================================================================================================
+   review 53988143: praise    feature +0.5 -> preference +0.5
+   review 71351246: complaint feature -0.5 -> preference +0.5
+   review 50671479: praise    feature +1.0 -> preference +1.0
+   mean = +0.6667
+
+====================================================================================================
+compare with the stored full-data profiles
+====================================================================================================
+             user      aspect  score  n source
+76561197966499953     content  0.500  1    all
+76561197966499953    controls  0.500  1    all
+76561197966499953    gameplay  0.500  1    all
+76561197966499953    graphics  0.000  1    all
+76561197966499953 multiplayer  1.000  1    all
+76561197966499953       price  0.667  3    all
+76561197966499953       story  0.000  1    all
+
+game profiles: stored (all languages, all train reviews) vs mini (English sample only)
+                     score   n  score_mini  n_mini
+appid   aspect                                    
+789090  atmosphere   0.588  17       0.545    11.0
+        audio        0.381  21       0.433    15.0
+        content      0.083  24       0.033    15.0
+        controls     0.227  33       0.269    26.0
+        difficulty   0.300  15       0.227    11.0
+        gameplay     0.608  37       0.574    27.0
+        graphics     0.724  29       0.762    21.0
+        multiplayer  0.143  14       0.136    11.0
+        performance  0.118  17       0.167    15.0
+        price        0.367  15       0.393    14.0
+        story        0.385  13       0.286     7.0
+1041690 atmosphere   0.167   9       0.167     6.0
+        audio        0.000   7       0.000     6.0
+        content     -0.275  20      -0.267    15.0
+        controls     0.062   8       0.000     6.0
+        difficulty   0.000   5       0.000     4.0
+        gameplay     0.357  14       0.364    11.0
+        graphics     0.318  11       0.312     8.0
+        multiplayer -0.100  10      -0.062     8.0
+        performance -0.125   8      -0.143     7.0
+        price        0.125  12       0.111     9.0
+        story        0.250   4       0.167     3.0
+1198290 atmosphere   0.643   7       0.750     2.0
+        audio        0.250   6      -1.000     1.0
+        content      0.357   7       0.500     1.0
+        controls    -0.167   9      -0.125     4.0
+        difficulty   0.000   8       0.250     2.0
+        gameplay     0.562   8       0.600     5.0
+        graphics     0.750   4       0.667     3.0
+        multiplayer  0.167   6       1.000     1.0
+        performance  0.214   7       1.000     2.0
+        price        0.375   4       0.333     3.0
+        story        0.500   1         NaN     NaN

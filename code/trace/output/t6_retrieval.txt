@@ -1,0 +1,96 @@
+  [loaded D from 07_retrieval.py:55-55]
+  [loaded itemknn from 07_retrieval.py:59-67]
+  [loaded als_side from 07_retrieval.py:71-92]
+  [loaded als from 07_retrieval.py:95-102]
+  [loaded als_users from 07_retrieval.py:105-106]
+  [loaded z from 07_retrieval.py:120-120]
+
+X (player x game, 1 = Recommended in train):
+    Hades  Dead Cells  Celeste  Stardew  Terraria  Portal
+0      1           1        0        0         0       0
+1      1           1        1        0         0       0
+2      0           0        1        0         0       1
+3      0           0        0        1         1       0
+4      1           0        0        1         1       1
+
+====================================================================================================
+itemknn (line 59-67)
+====================================================================================================
+
+beta = 0: line 61 n = [2. 3. 2. 2. 4.], line 62 weight per player n^(-beta/2) = [1. 1. 1. 1. 1.]
+ S = item-item cosine, diagonal set to 0 (line 66):
+            Hades  Dead Cells  Celeste  Stardew  Terraria  Portal
+Hades       0.000       0.816    0.408    0.408     0.408   0.408
+Dead Cells  0.816       0.000    0.500    0.000     0.000   0.000
+Celeste     0.408       0.500    0.000    0.000     0.000   0.500
+Stardew     0.408       0.000    0.000    0.000     1.000   0.500
+Terraria    0.408       0.000    0.000    1.000     0.000   0.500
+Portal      0.408       0.000    0.500    0.500     0.500   0.000
+
+beta = 1: line 61 n = [2. 3. 2. 2. 4.], line 62 weight per player n^(-beta/2) = [0.707 0.577 0.707 0.707 0.5  ]
+ S = item-item cosine, diagonal set to 0 (line 66):
+            Hades  Dead Cells  Celeste  Stardew  Terraria  Portal
+Hades       0.000       0.877    0.351    0.277     0.277   0.277
+Dead Cells  0.877       0.000    0.400    0.000     0.000   0.000
+Celeste     0.351       0.400    0.000    0.000     0.000   0.632
+Stardew     0.277       0.000    0.000    0.000     1.000   0.333
+Terraria    0.277       0.000    0.000    1.000     0.000   0.333
+Portal      0.277       0.000    0.632    0.333     0.333   0.000
+
+with beta = 1, p4 (5 likes) counts less, so Hades-Terraria and Hades-Portal (only p4 links them) shrink
+
+====================================================================================================
+scoring a player and masking what they have seen (line 147 and line 44-47)
+====================================================================================================
+player p1 history: ['Hades', 'Dead Cells', 'Celeste']
+line 147  scores = history @ S : {'Hades': np.float32(1.23), 'Dead Cells': np.float32(1.298), 'Celeste': np.float32(0.831), 'Stardew': np.float32(0.341), 'Terraria': np.float32(0.341), 'Portal': np.float32(0.909)}
+line 46   seen games -> -inf     : {'Hades': np.float32(-inf), 'Dead Cells': np.float32(-inf), 'Celeste': np.float32(-inf), 'Stardew': np.float32(0.341), 'Terraria': np.float32(0.341), 'Portal': np.float32(0.909)}
+line 47   topk(3)                : [('Portal', 0.909), ('Stardew', 0.341), ('Terraria', 0.341)]
+
+====================================================================================================
+ALS (line 70-106): factorise X into player and game vectors
+====================================================================================================
+line 96: players with >= 2 likes are used: [True, True, True, True, True]
+game vectors I (6 x 2):
+                 0      1
+Hades      -1.028  0.571
+Dead Cells -0.435 -0.622
+Celeste    -0.646 -0.185
+Stardew    -0.729  1.722
+Terraria   -0.729  1.722
+Portal     -0.982  0.909
+player vectors (line 105-106 solves each player against fixed I):
+        0      1
+0 -1.244 -0.610
+1 -1.315 -0.659
+2 -1.274 -0.399
+3  0.103  0.610
+4 -0.772  0.262
+scores U @ I.T:
+    Hades  Dead Cells  Celeste  Stardew  Terraria  Portal
+0   0.93        0.92     0.92    -0.14     -0.14    0.67
+1   0.98        0.98     0.97    -0.18     -0.18    0.69
+2   1.08        0.80     0.90     0.24      0.24    0.89
+3   0.24       -0.42    -0.18     0.98      0.98    0.45
+4   0.94        0.17     0.45     1.01      1.01    1.00
+Stardew and Terraria get identical vectors: exactly the same players like them.
+p2 (likes Celeste, Portal) scores Hades highest (1.08): p1 likes Hades + Celeste and p4 likes Hades + Portal,
+so Hades is what p2's look-alike players also like. The liked games are masked before topk anyway.
+
+====================================================================================================
+semantic 'max' (line 110-117) and hybrid (line 120, 167-168)
+====================================================================================================
+toy game embeddings E (6 x 3), cosine E @ E.T:
+             Hades  Dead Cells  Celeste  Stardew  Terraria  Portal
+Hades        1.00        0.98     0.38     0.00      0.11    0.34
+Dead Cells   0.98        1.00     0.57     0.00      0.10    0.54
+Celeste      0.38        0.57     1.00     0.10      0.13    0.99
+Stardew      0.00        0.00     0.10     1.00      0.99    0.00
+Terraria     0.11        0.10     0.13     0.99      1.00    0.03
+Portal       0.34        0.54     0.99     0.00      0.03    1.00
+
+p2 liked ['Celeste', 'Portal']: line 116 max over liked games -> {'Hades': np.float32(0.38), 'Dead Cells': np.float32(0.57), 'Celeste': np.float32(1.0), 'Stardew': np.float32(0.1), 'Terraria': np.float32(0.13), 'Portal': np.float32(1.0)}
+line 120 z(): CF z       {'Hades': np.float32(1.08), 'Dead Cells': np.float32(0.31), 'Celeste': np.float32(0.57), 'Stardew': np.float32(-1.25), 'Terraria': np.float32(-1.25), 'Portal': np.float32(0.54)}
+             semantic z {'Hades': np.float32(-0.37), 'Dead Cells': np.float32(0.11), 'Celeste': np.float32(1.16), 'Stardew': np.float32(-1.07), 'Terraria': np.float32(-1.0), 'Portal': np.float32(1.16)}
+line 168 hybrid = 0.6*z(CF) + 0.4*z(sem): {'Hades': np.float32(0.5), 'Dead Cells': np.float32(0.23), 'Celeste': np.float32(0.81), 'Stardew': np.float32(-1.18), 'Terraria': np.float32(-1.15), 'Portal': np.float32(0.79)}
+z-scoring first puts both scores on the same scale before the weighted sum

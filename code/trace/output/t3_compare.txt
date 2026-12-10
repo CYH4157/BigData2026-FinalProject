@@ -1,0 +1,110 @@
+  [loaded SIGN from 05_compare_absa.py:17-17]
+  [loaded load_gold from 05_compare_absa.py:20-28]
+  [loaded as_dict from 05_compare_absa.py:31-35]
+  [loaded counts from 05_compare_absa.py:38-47]
+  [loaded metrics from 05_compare_absa.py:50-55]
+  [loaded evaluate from 05_compare_absa.py:58-69]
+
+review 41366114 : Personally, I would prefer to not recommend. Gameplay is clunky and way too short. Art style is niche. Music catchy but repetitive. It shoud've been a demo of the devs skills and not a full purchase. The old free flash games they rip off had more substance. That said, I would like to support them and see if they can improve on this formula.
+
+====================================================================================================
+load_gold (line 20-28): sheet row -> {aspect: (polarity, axis sign)}
+====================================================================================================
+52 labelled rows; dropping 41116883 and 102246933 (line 81-82)
+50 left
+gold[41366114] = {'gameplay': ('complaint', None), 'graphics': ('neutral', None), 'audio': ('neutral', None), 'content': ('complaint', -1)}
+   content_axis 'short' -> SIGN['short'] = -1 ; non-axis aspects get SIGN.get(nan) = None
+
+====================================================================================================
+as_dict (line 31-35): predictions -> {aspect: (polarity, sign of feature)}
+====================================================================================================
+
+llm: stored rows
+     aspect  polarity  feature
+   gameplay complaint      0.0
+    content complaint     -1.0
+   graphics   neutral      0.0
+      audio   neutral      0.0
+      price complaint      0.0
+multiplayer   neutral      0.0
+   as_dict -> {'gameplay': ('complaint', 0), 'content': ('complaint', -1), 'graphics': ('neutral', 0), 'audio': ('neutral', 0), 'price': ('complaint', 0), 'multiplayer': ('neutral', 0)}
+
+reader: stored rows
+  aspect  polarity  feature
+graphics    praise      0.5
+   audio complaint     -0.5
+ content complaint     -0.5
+   as_dict -> {'graphics': ('praise', 1), 'audio': ('complaint', -1), 'content': ('complaint', -1)}
+
+vader: stored rows
+  aspect  polarity  feature
+gameplay   neutral     0.00
+ content complaint    -0.75
+graphics   neutral     0.00
+   audio   neutral     0.00
+   as_dict -> {'gameplay': ('neutral', 0), 'content': ('complaint', -1), 'graphics': ('neutral', 0), 'audio': ('neutral', 0)}
+
+====================================================================================================
+counts (line 38-47): six numbers for this review
+====================================================================================================
+columns: G gold aspects, P predicted, M aspect matched, S aspect+polarity matched, A axis comparable, C axis correct
+
+llm    G=4 P=6 M=4 S=4 A=1 C=1
+       matched aspects ['audio', 'content', 'gameplay', 'graphics']
+         audio     gold ('neutral', None)  pred ('neutral', 0)  polarity ok
+         content   gold ('complaint', -1)  pred ('complaint', -1)  polarity ok  axis ok
+         gameplay  gold ('complaint', None)  pred ('complaint', 0)  polarity ok
+         graphics  gold ('neutral', None)  pred ('neutral', 0)  polarity ok
+       missed  []   extra ['multiplayer', 'price']
+
+reader G=4 P=3 M=3 S=1 A=1 C=1
+       matched aspects ['audio', 'content', 'graphics']
+         audio     gold ('neutral', None)  pred ('complaint', -1)  polarity WRONG
+         content   gold ('complaint', -1)  pred ('complaint', -1)  polarity ok  axis ok
+         graphics  gold ('neutral', None)  pred ('praise', 1)  polarity WRONG
+       missed  ['gameplay']   extra []
+
+vader  G=4 P=4 M=4 S=3 A=1 C=1
+       matched aspects ['audio', 'content', 'gameplay', 'graphics']
+         audio     gold ('neutral', None)  pred ('neutral', 0)  polarity ok
+         content   gold ('complaint', -1)  pred ('complaint', -1)  polarity ok  axis ok
+         gameplay  gold ('complaint', None)  pred ('neutral', 0)  polarity WRONG
+         graphics  gold ('neutral', None)  pred ('neutral', 0)  polarity ok
+       missed  []   extra []
+
+====================================================================================================
+metrics (line 50-55): sum the six columns over all 50 reviews
+====================================================================================================
+llm    G=113 P=124 M=86 S=76 A=17 C=14  ->  precision M/P=0.694  recall M/G=0.761  F1 2M/(G+P)=0.726  joint F1 2S/(G+P)=0.641  axis C/A=0.824
+reader G=113 P=77 M=65 S=51 A=11 C=8  ->  precision M/P=0.844  recall M/G=0.575  F1 2M/(G+P)=0.684  joint F1 2S/(G+P)=0.537  axis C/A=0.727
+vader  G=113 P=74 M=59 S=44 A=14 C=11  ->  precision M/P=0.797  recall M/G=0.522  F1 2M/(G+P)=0.631  joint F1 2S/(G+P)=0.471  axis C/A=0.786
+
+====================================================================================================
+evaluate (line 58-69): bootstrap CI for joint F1
+====================================================================================================
+first resample (review positions): [0, 2, 3, 8, 13, 15, 25, 31, 32, 40, 42, 45] ...  (repeats allowed)
+2,000 resampled joint F1: min 0.472, 2.5% 0.548, 97.5% 0.723, max 0.779
+method  aspect_f1  aspect+polarity_f1 joint_f1_95ci
+   llm      0.726               0.641   0.548-0.723
+reader      0.684               0.537   0.449-0.626
+ vader      0.631               0.471   0.366-0.570
+
+stored model_comparison.csv (written by 13_compare_models.py, human rows):
+                   model  aspect_f1  joint_f1 joint_f1_95ci
+        Qwen3-8B (local)      0.731     0.647   0.557-0.724
+     Qwen3.8-27B (local)      0.787     0.711   0.628-0.786
+    gemma-4-31B-it (API)      0.812     0.725   0.645-0.796
+Kimi-K3 (API, reasoning)      0.856     0.751   0.667-0.821
+    reader-small + rules      0.684     0.537   0.449-0.626
+        Keywords + VADER      0.631     0.471   0.366-0.570
+reader-small and VADER match the lines above exactly; Qwen3-8B is explained in the next section.
+
+====================================================================================================
+why Qwen3-8B is 0.726 here but 0.731 in model_comparison.csv
+====================================================================================================
+13_compare_models.py reads absa_llm_v1_tune (+ _new3), a second run of the same prompt on the 250 labelled reviews:
+   aspect F1 0.731, joint F1 0.647
+   the two runs differ on 3 of 50 reviews, e.g. 200600346:
+     run 1 {'multiplayer': ('praise', 1)}
+     run 2 {'atmosphere': ('praise', 1), 'multiplayer': ('praise', 1)}
+   temperature=0, but vLLM batches reviews differently in each run, and batching changes the floating-point sums.

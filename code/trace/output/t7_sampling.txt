@@ -1,0 +1,42 @@
+
+====================================================================================================
+count-matched pool (09_sampled_eval.py:36-47), with 2,000 toy games
+====================================================================================================
+  [loaded pool from 09_sampled_eval.py:41-47]
+line 37 by_count: games sorted by review count (random order within ties)
+line 38 place[a]: position of game a in that order
+
+game 1997: 4967 train reviews, place 1999
+   pool = 600 neighbours by count (line 45-47): counts 4-4943, median 22
+   99 matched negatives: median count 23
+   99 unmatched negatives: median count 3
+
+game 1600: 18 train reviews, place 1649
+   pool = 600 neighbours by count (line 45-47): counts 4-49, median 18
+   99 matched negatives: median count 16
+   99 unmatched negatives: median count 3
+
+game 5: 4 train reviews, place 1277
+   pool = 600 neighbours by count (line 45-47): counts 3-11, median 4
+   99 matched negatives: median count 4
+   99 unmatched negatives: median count 3
+
+unmatched, a popular positive faces mostly 1-4-review games, so 'prefer popular' already wins;
+matched, the negatives are close in popularity, so a method must know the player.
+limit: for the very top games the window is clamped at the end of the list (line 45), so their
+negatives are still much less popular (game 1997 above). The real data has the same edge effect.
+
+====================================================================================================
+line 56: drop negatives the player has already reviewed
+====================================================================================================
+drawn [3, 7, 15, 11, 22, 19, 30, 41], player reviewed [7, 11, 19] -> kept [3, 15, 22, 30, 41]
+(it draws NEG + 60 = 159 so that 99 always survive; line 57 asserts it)
+
+====================================================================================================
+evaluate (line 130-137) on one toy list of 6
+====================================================================================================
+scores (column 0 = positive): [0.7 0.9 0.1 0.7 0.3 0.8] -> +tiny noise breaks the tie with column 3
+after noise: column 0 = 0.700000512  column 3 = 0.700000949 -> column 3 wins the tie
+rank = number of negatives above the positive = 3 -> ['col 1', 'col 3', 'col 5']
+HR@10 = 1 ; NDCG@10 = 1/log2(rank+2) = 0.431
+rank 0 -> 1.000, 1 -> 0.631, 4 -> 0.387, 9 -> 0.289, 10+ -> 0

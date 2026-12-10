@@ -1,0 +1,186 @@
+
+====================================================================================================
+02_sample_absa.py:27-30  cleaning and the usable-review filter
+====================================================================================================
+raw    : '[h1]Great[/h1] game,   [b]really[/b] fun.\n[url=https://x.y]link[/url]'
+line 27: ' Great  game,    really  fun.\n link '
+line 28: 'Great game, really fun. link'
+len   5, letters 0.00 -> kept: False   '10/10'
+len   9, letters 0.67 -> kept: False   'ok game!!'
+len  16, letters 0.00 -> kept: False   'ゲームは楽しいです、また遊びたい'
+len  83, letters 0.81 -> kept: True   'Suprisingly fun game. Very polished with fun game '
+
+player 76561197966499953: 3 usable English training reviews (3-20 needed to be sampled, line 33)
+ recommendationid   appid                                              game  voted_up
+         50671479 1041690 Mace and Grace: action fight blood fitness arcade      True
+         53988143  789090                                   Rainbow Reactor      True
+         71351246 1198290                                Space Block Buster      True
+
+====================================================================================================
+03_absa_llm.py  one review, step by step
+====================================================================================================
+  [loaded SCORES from 03_absa_llm.py:37-45]
+  [loaded PROMPTS from 03_absa_llm.py:47-72]
+  [loaded SCHEMA from 03_absa_llm.py:74-83]
+  [loaded norm from 03_absa_llm.py:97-98]
+
+review 50671479 (Mace and Grace: action fight blood fitness arcade), 178 chars:
+  Totally awesome VR game for a great price. I love the 3 different game modes that mix up the fun and I can't wait for more updates. It's absolutely worth it in its current state!
+
+line 129: CUT = 4000 (max_len 4096) -> text[:4000] is the whole review (178 < 4000)
+line 144-146: token cap = 4096 - 1200 - 500 = 2396 tokens; a 178-char English review is ~40 tokens, untouched
+
+line 147-149: the chat sent to the model
+  [system]
+   You extract aspect opinions from a Steam game review.
+   Aspects: story, gameplay, difficulty, graphics, audio, controls, content, performance, price, multiplayer, atmosphere.
+   - performance includes bugs, crashes and optimisation; content includes length, amount and replayability; controls includes input feel and UI.
+   - List an aspect only if the review actually talks about it, at most once each. General praise such as "great game" is not an aspect. Return an empty list if there is none.
+   For each aspect give:
+   - evidence: the shortest exact quote from the review that supports it
+   - polarity: the reviewer's feeling about it: praise, complaint, or neutral (mentioned without a clear feeling, or mixed)
+   - feature: what the game is like on that aspect, whatever the reviewer feels about it.
+     difficulty: -1 extremely easy, -0.5 easy, 0 balanced or unclear, 0.5 hard, 1 extremely hard
+     content: -1 extremely short or little, -0.5 short, 0 unclear, 0.5 long or a lot, 1 huge
+     all other aspects: -1 terrible, -0.5 bad, 0 average or unclear, 0.5 good, 1 amazing
+   Example: "Great story, but combat is too easy." ->
+   {"aspects":[{"aspect":"story","evidence":"Great story","polarity":"praise","feature":0.5},{"aspect":"difficulty","evidence":"combat is too easy","polarity":"complaint","feature":-0.5}]}
+  [user]
+   Game: Mace and Grace: action fight blood fitness arcade
+   Review: Totally awesome VR game for a great price. I love the 3 different game modes that mix up the fun and I can't wait for more updates. It's absolutely worth it in its current state!
+
+line 74-83: structured output only allows
+  aspect  : ['story', 'gameplay', 'difficulty', 'graphics', 'audio', 'controls', 'content', 'performance', 'price', 'multiplayer', 'atmosphere']
+  polarity: ['praise', 'complaint', 'neutral']
+  feature : [-1, -0.5, 0, 0.5, 1]
+
+model output o.outputs[0].text (rebuilt from the stored rows, same order):
+  {"aspects": [{"aspect": "price", "evidence": "great price", "polarity": "praise", "feature": 1.0}, {"aspect": "content", "evidence": "can't wait for more updates", "polarity": "praise", "feature": 0.5}]}
+
+parsing (lines 154-167):
+  line 161: norm(text) = "totally awesome vr game for a great price. i love the 3 different game modes that mix up the fun and i can't wait for more updates. it's absolutely worth it in its current state"
+  line 166-167: price       evidence norm 'great price'                      len>=3 True  in text True  -> grounded True
+  line 166-167: content     evidence norm "can't wait for more updates"      len>=3 True  in text True  -> grounded True
+
+the same loop on three other cases:
+(a) review 53988143: the model returned an aspect with an empty quote
+  line 161: norm(text) = 'suprisingly fun game. very polished with fun game modes. instant buy on a discount'
+  line 166-167: story       evidence norm ''                                 len>=3 False in text True  -> grounded False
+  line 166-167: gameplay    evidence norm 'very polished with fun game modes' len>=3 True  in text True  -> grounded True
+  line 166-167: price       evidence norm 'instant buy on a discount'        len>=3 True  in text True  -> grounded True
+(b) a duplicate aspect
+  line 161: norm(text) = 'great story, great story again'
+  line 166-167: story       evidence norm 'great story'                      len>=3 True  in text True  -> grounded True
+  line 163: story already seen -> skipped
+(c) an answer cut off at max_tokens
+  line 157: JSONDecodeError -> failed_ids.append(2), no rows
+
+stored rows for all three reviews (absa_llm_full.parquet):
+ recommendationid      aspect                                                                                               evidence  polarity  feature  grounded
+         53988143       story                                                                                                          neutral      0.0     False
+         53988143    gameplay                                                                      Very polished with fun game modes    praise      0.5      True
+         53988143       price                                                                              Instant buy on a discount    praise      0.5      True
+         71351246    graphics Don't be fooled by graphics. Trailers and screenshots = meh, while in VR they are actually pretty good   neutral      0.5      True
+         71351246 multiplayer                                               This is THE BEST tennis game for people with small rooms    praise      1.0      True
+         71351246    controls                   we have arms that can expand with the push of a trigger so your controllers are safe    praise      0.5      True
+         71351246       price                                                          No title is worth the cost of new controllers complaint     -0.5      True
+         50671479       price                                                                                            great price    praise      1.0      True
+         50671479     content                                                                            can't wait for more updates    praise      0.5      True
+
+====================================================================================================
+04_absa_traditional.py  rules on the same reviews
+====================================================================================================
+  [loaded SPLIT from 04_absa_traditional.py:27-27]
+  [loaded claims from 04_absa_traditional.py:30-31]
+  [loaded W from 04_absa_traditional.py:35-35]
+  [loaded LOW from 04_absa_traditional.py:36-37]
+  [loaded HIGH from 04_absa_traditional.py:38-39]
+  [loaded STRONG from 04_absa_traditional.py:40-41]
+  [loaded NEG from 04_absa_traditional.py:42-42]
+  [loaded feature from 04_absa_traditional.py:45-55]
+  [loaded merge from 04_absa_traditional.py:58-65]
+  [loaded KEY from 04_absa_traditional.py:121-133]
+  [loaded KEY from 04_absa_traditional.py:134-134]
+
+review 50671479: claims() (line 27-31) splits at . ! ? ; and at but/however/although/though/yet
+   'Totally awesome VR game for a great price'
+      KEY hits (line 143): {'price': 'price'}
+      feature('price', claim, 'praise'): STRONG word 'awesome' -> size 1.0; POLARITY[pol] * size = 1.0
+   "I love the 3 different game modes that mix up the fun and I can't wait for more updates"
+      KEY hits (line 143): -
+   "It's absolutely worth it in its current state!"
+      KEY hits (line 143): {'price': 'worth'}
+      feature('price', claim, 'praise'): STRONG word None -> size 0.5; POLARITY[pol] * size = 0.5
+
+review 53988143: claims() (line 27-31) splits at . ! ? ; and at but/however/although/though/yet
+   'Suprisingly fun game'
+      KEY hits (line 143): -
+   'Very polished with fun game modes'
+      KEY hits (line 143): -
+   'Instant buy on a discount'
+      KEY hits (line 143): {'price': 'discount'}
+      feature('price', claim, 'neutral'): STRONG word None -> size 0.5; POLARITY[pol] * size = 0.0
+
+review 71351246: claims() (line 27-31) splits at . ! ? ; and at but/however/although/though/yet
+   "Don't be fooled by graphics"
+      KEY hits (line 143): {'graphics': 'graphics'}
+      feature('graphics', claim, 'praise'): STRONG word None -> size 0.5; POLARITY[pol] * size = 0.5
+   'Trailers and screenshots = meh, while in VR they are actually pretty good 2'
+      KEY hits (line 143): -
+   'This is THE BEST tennis game for people with small rooms'
+      KEY hits (line 143): -
+   'After trying out many "pong/tennis" clones on VR there was always a point when I hit the floor or a wall which made me immediately uninstall the game'
+      KEY hits (line 143): -
+   'No title is worth the cost of new controllers'
+      KEY hits (line 143): {'price': 'worth'}
+      feature('price', claim, 'complaint'): STRONG word None -> size 0.5; POLARITY[pol] * size = -0.5
+   'Here the dev is a genius - we have arms that can expand with the push of a trigger so your controllers are safe'
+      KEY hits (line 143): -
+   'THANK YOU DEVS'
+      KEY hits (line 143): -
+   'I CAN FINALLY PLAY TENNIS SAFELY IN VR'
+      KEY hits (line 143): -
+   'I love you'
+      KEY hits (line 143): -
+
+merge() (line 58-65): one row per (review, aspect); feature = mean, polarity from mean of +1/-1/0
+ recommendationid   aspect                                      evidence  feature  polarity
+         50671479    price     Totally awesome VR game for a great price     0.75    praise
+         53988143    price                     Instant buy on a discount     0.00   neutral
+         71351246 graphics                   Don't be fooled by graphics     0.50    praise
+         71351246    price No title is worth the cost of new controllers    -0.50 complaint
+
+stored absa_vader.parquet rows:
+ recommendationid   aspect                                      evidence  feature  polarity
+         50671479    price     Totally awesome VR game for a great price     0.75    praise
+         53988143    price                     Instant buy on a discount     0.00   neutral
+         71351246 graphics                   Don't be fooled by graphics     0.50    praise
+         71351246    price No title is worth the cost of new controllers    -0.50 complaint
+
+reader-small input (line 92-97): claim + 200 characters on each side
+   claim  "Don't be fooled by graphics"
+   context '1. Don\'t be fooled by graphics. Trailers and screenshots = meh, while in VR they are actually pretty good 2. This is THE BEST tennis game for people with small rooms. After trying out many "pong/tennis" clones on VR there was alwa'
+
+   claim  'Trailers and screenshots = meh, while in VR they are actually pretty good 2'
+   context '1. Don\'t be fooled by graphics. Trailers and screenshots = meh, while in VR they are actually pretty good 2. This is THE BEST tennis game for people with small rooms. After trying out many "pong/tennis" clones on VR there was always a point when I hit the floor or a wall which made me immediately uninstall'
+
+   claim  'This is THE BEST tennis game for people with small rooms'
+   context '1. Don\'t be fooled by graphics. Trailers and screenshots = meh, while in VR they are actually pretty good 2. This is THE BEST tennis game for people with small rooms. After trying out many "pong/tennis" clones on VR there was always a point when I hit the floor or a wall which made me immediately uninstall the game. No title is worth the cost of new controllers. '
+
+the ONNX model then gives 26 subject probabilities; below the threshold (line 109) the claim is skipped.
+stored absa_reader.parquet rows for this player:
+ recommendationid   aspect                                                                                evidence  feature  polarity
+         53988143    price                                                               Instant buy on a discount     0.50    praise
+         53988143  content                                                       Very polished with fun game modes     0.00    praise
+         50671479    price                                               Totally awesome VR game for a great price     0.75    praise
+         71351246 graphics                                                             Don't be fooled by graphics     0.00   neutral
+         50671479  content I love the 3 different game modes that mix up the fun and I can't wait for more updates     0.00    praise
+         71351246 controls                                           No title is worth the cost of new controllers    -0.50 complaint
+
+rule checks for the axis aspects (line 152-154 style):
+   feature('difficulty', 'combat is too easy', 'complaint') = -0.5
+   feature('difficulty', 'it is not hard', 'neutral') = -0.5
+   feature('difficulty', 'extremely hard bosses', 'praise') = 1.0
+   feature('content', 'way too short', 'complaint') = -1.0
+   feature('content', 'tons of content', 'praise') = 0.5
+   feature('content', 'not long at all', 'complaint') = -0.5
