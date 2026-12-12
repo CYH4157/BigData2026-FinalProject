@@ -10,6 +10,7 @@ Two-stage game recommendation on the Steam Dataset 2025: CF + semantic retrieval
 ```
 code/                       第 1–3 項的程式（01_prepare.py → 17_alphafree_compare.py）
   trace/                    程式導讀：逐步執行各支程式並印出中間變數（見 code/trace/README.md、code/TRACE_GUIDE.md）
+alphafree/                  AlphaFree（第 3 項另一種檢索）：對官方程式的 patch、steam2025 資料、安裝與執行腳本（見 alphafree/README.md）
 results/                    第 1–3 項的結果與說明（results/README.md 有完整數字）
   absa/                     ABSA 比較、prompt 調整、模型比較、profile
   recommendation/           檢索、重排、aspect 重排結果

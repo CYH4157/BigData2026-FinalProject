@@ -209,6 +209,7 @@ AlphaFree 顯著優於語意檢索，和 CF 差不多，沒有超過 Hybrid；�
 執行細節：
 - 伺服器的 Hugging Face 帳號沒有 `meta-llama/Llama-3.1-8B` 的權限，改用同一份權重的公開鏡像 `unsloth/Meta-Llama-3.1-8B`（在 AlphaFree 的 `data.py` 加了環境變數 `ALPHAFREE_LM` 指定模型）。
 - 組員版本的 `models/base/parse.py` 缺 `--min_train_positives` 參數（`data.py` 有用到），補上 `type=int, default=1` 才能執行。
+- 重現方式見 `alphafree/README.md`。同一個 seed 重跑結果會有差異（seed 42 三次：0.0329、0.0334、0.0338），所以用多個 seed 平均。
 - 每位玩家的 CF／語意／Hybrid recall 由 `code/07b_retrieval_per_user.py` 重算（和 `07_retrieval.py` 選法相同，數字一致）。
 
 ## 第 3 項：重排 Top-100（測試集）

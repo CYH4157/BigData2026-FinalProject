@@ -1,0 +1,9 @@
+{
+  "n_users": 380220,
+  "n_items": 86360,
+  "train_interactions": 558040,
+  "val_users": 1375,
+  "val_positives": 2359,
+  "test_users": 2126,
+  "test_positives": 4249
+}

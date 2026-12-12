@@ -1,0 +1,1093 @@
+diff --git a/models/AlphaFree.py b/models/AlphaFree.py
+index f95ac3a..0ff0f81 100644
+--- a/models/AlphaFree.py
++++ b/models/AlphaFree.py
+@@ -75,43 +75,133 @@ class AlphaFree(AbstractModel):
+         return estimated_user_embeds
+     
+     ## InfoNCE Loss for original view
+-    def cal_loss_origin(self, users, pos_items, neg_items):
+-        users_emb, all_items = self.compute_origin(users.cpu())
+-        pos_emb = all_items[pos_items]
+-        neg_emb = all_items[neg_items]
++    # def cal_loss_origin(self, users, pos_items, neg_items):
++    #     users_emb, all_items = self.compute_origin(users.cpu())
++    #     pos_emb = all_items[pos_items]
++    #     neg_emb = all_items[neg_items]
+ 
+         
+-        users_emb = F.normalize(users_emb, dim = -1)
+-        pos_emb = F.normalize(pos_emb, dim = -1)
+-        neg_emb = F.normalize(neg_emb, dim = -1)
++    #     users_emb = F.normalize(users_emb, dim = -1)
++    #     pos_emb = F.normalize(pos_emb, dim = -1)
++    #     neg_emb = F.normalize(neg_emb, dim = -1)
+         
+-        pos_ratings = torch.sum(users_emb*pos_emb, dim = -1)
+-        neg_ratings = torch.matmul(torch.unsqueeze(users_emb, 1), 
+-                                       neg_emb.permute(0, 2, 1)).squeeze(dim=1)
++    #     pos_ratings = torch.sum(users_emb*pos_emb, dim = -1)
++    #     neg_ratings = torch.matmul(torch.unsqueeze(users_emb, 1), 
++    #                                    neg_emb.permute(0, 2, 1)).squeeze(dim=1)
+ 
+-        numerator = torch.exp(pos_ratings / self.tau)
++    #     numerator = torch.exp(pos_ratings / self.tau)
+ 
+-        denominator = numerator + torch.sum(torch.exp(neg_ratings / self.tau), dim = 1)
++    #     denominator = numerator + torch.sum(torch.exp(neg_ratings / self.tau), dim = 1)
+         
+-        ssm_loss = torch.mean(torch.negative(torch.log(numerator/denominator)))
+-        return ssm_loss, users_emb, all_items
++    #     ssm_loss = torch.mean(torch.negative(torch.log(numerator/denominator)))
++    #     return ssm_loss, users_emb, all_items
++    def cal_loss_origin(
++        self, users, pos_items, neg_items
++    ):
++        # User representation.
++        users_emb = self.mlp_origin(
++            self.calculate_user_embedding(
++                users.cpu().numpy()
++            )
++        )
++
++        # Encode only the required items.
++        pos_emb, neg_emb = self.encode_batch_items(
++            pos_items,
++            neg_items,
++            self.init_item_cf_embeds,
++            self.mlp_origin
++        )
++
++        users_emb = F.normalize(users_emb, dim=-1)
++        pos_emb = F.normalize(pos_emb, dim=-1)
++        neg_emb = F.normalize(neg_emb, dim=-1)
++
++        pos_ratings = torch.sum(
++            users_emb * pos_emb, dim=-1
++        )
++
++        neg_ratings = torch.matmul(
++            users_emb.unsqueeze(1),
++            neg_emb.permute(0, 2, 1)
++        ).squeeze(1)
++
++        numerator = torch.exp(
++            pos_ratings / self.tau
++        )
++
++        denominator = numerator + torch.sum(
++            torch.exp(neg_ratings / self.tau),
++            dim=1
++        )
++
++        ssm_loss = -torch.log(
++            numerator / denominator
++        ).mean()
++
++        return ssm_loss, users_emb, pos_emb
+     
+     ## InfoNCE Loss for augmented view
+-    def cal_loss_aug(self, users, pos_items, neg_items):
+-        users_emb, all_items = self.compute_aug(users.cpu())
+-        pos_emb = all_items[pos_items]
+-        neg_emb = all_items[neg_items]
++    # def cal_loss_aug(self, users, pos_items, neg_items):
++    #     users_emb, all_items = self.compute_aug(users.cpu())
++    #     pos_emb = all_items[pos_items]
++    #     neg_emb = all_items[neg_items]
+         
+-        users_emb = F.normalize(users_emb, dim = -1)
+-        pos_emb = F.normalize(pos_emb, dim = -1)
+-        neg_emb = F.normalize(neg_emb, dim = -1)
+-        pos_ratings = torch.sum(users_emb*pos_emb, dim = -1)
+-        neg_ratings = torch.matmul(torch.unsqueeze(users_emb, 1), 
+-                                       neg_emb.permute(0, 2, 1)).squeeze(dim=1)
+-        numerator = torch.exp(pos_ratings / self.tau)
+-        denominator = numerator + torch.sum(torch.exp(neg_ratings / self.tau), dim = 1)
+-        ssm_loss = torch.mean(torch.negative(torch.log(numerator/denominator)))
+-        return ssm_loss, users_emb, all_items
++    #     users_emb = F.normalize(users_emb, dim = -1)
++    #     pos_emb = F.normalize(pos_emb, dim = -1)
++    #     neg_emb = F.normalize(neg_emb, dim = -1)
++    #     pos_ratings = torch.sum(users_emb*pos_emb, dim = -1)
++    #     neg_ratings = torch.matmul(torch.unsqueeze(users_emb, 1), 
++    #                                    neg_emb.permute(0, 2, 1)).squeeze(dim=1)
++    #     numerator = torch.exp(pos_ratings / self.tau)
++    #     denominator = numerator + torch.sum(torch.exp(neg_ratings / self.tau), dim = 1)
++    #     ssm_loss = torch.mean(torch.negative(torch.log(numerator/denominator)))
++    #     return ssm_loss, users_emb, all_items
++    def cal_loss_aug(
++        self, users, pos_items, neg_items
++    ):
++        # Augmented user representation.
++        users_emb = self.mlp_aug(
++            self.calculate_user_embedding_aug(
++                users.cpu().numpy()
++            )
++        )
++
++        # Encode only the required augmented items.
++        pos_emb, neg_emb = self.encode_batch_items(
++            pos_items,
++            neg_items,
++            self.init_item_cf_embeds_aug,
++            self.mlp_aug
++        )
++
++        users_emb = F.normalize(users_emb, dim=-1)
++        pos_emb = F.normalize(pos_emb, dim=-1)
++        neg_emb = F.normalize(neg_emb, dim=-1)
++
++        pos_ratings = torch.sum(
++            users_emb * pos_emb, dim=-1
++        )
++
++        neg_ratings = torch.matmul(
++            users_emb.unsqueeze(1),
++            neg_emb.permute(0, 2, 1)
++        ).squeeze(1)
++
++        numerator = torch.exp(
++            pos_ratings / self.tau
++        )
++
++        denominator = numerator + torch.sum(
++            torch.exp(neg_ratings / self.tau),
++            dim=1
++        )
++
++        ssm_loss = -torch.log(
++            numerator / denominator
++        ).mean()
++
++        return ssm_loss, users_emb, pos_emb
+     
+     ## Alignment Loss between original and augmented views
+     def align_contrastive_loss(self, emb1, emb2, temperature=0.07):
+@@ -125,17 +215,57 @@ class AlphaFree(AbstractModel):
+         loss_2 = F.cross_entropy(logits.T, labels)
+         return (loss_1 + loss_2) / 2
+     
++    # def forward(self, users, pos_items, neg_items):
++    #     # InfoNCE Orign - Line 6 in Algorithm 2 (Training phase) 
++    #     info_loss_origin, users_emb_origin, all_items_origin = self.cal_loss_origin(users, pos_items, neg_items)
++    #     # InfoNCE Aug - Line 7 in Algorithm 2 (Training phase) 
++    #     info_loss_aug, users_emb_aug, all_items_aug = self.cal_loss_aug(users, pos_items, neg_items)
++    #     # Alignment loss user - Line 10 in Algorithm 2 (Training phase) 
++    #     align_loss_u = self.align_contrastive_loss(users_emb_origin, users_emb_aug, self.align_temperature)
++    #     # Alignment loss item - Line 10 in Algorithm 2 (Training phase)
++    #     align_loss_i = self.align_contrastive_loss(all_items_origin[pos_items], all_items_aug[pos_items], self.align_temperature)
++    #     # Total loss - Line 11 in Algorithm 2 (Training phase)
++    #     return info_loss_origin + info_loss_aug + self.align_loss * (align_loss_u + align_loss_i)
+     def forward(self, users, pos_items, neg_items):
+-        # InfoNCE Orign - Line 6 in Algorithm 2 (Training phase) 
+-        info_loss_origin, users_emb_origin, all_items_origin = self.cal_loss_origin(users, pos_items, neg_items)
+-        # InfoNCE Aug - Line 7 in Algorithm 2 (Training phase) 
+-        info_loss_aug, users_emb_aug, all_items_aug = self.cal_loss_aug(users, pos_items, neg_items)
+-        # Alignment loss user - Line 10 in Algorithm 2 (Training phase) 
+-        align_loss_u = self.align_contrastive_loss(users_emb_origin, users_emb_aug, self.align_temperature)
+-        # Alignment loss item - Line 10 in Algorithm 2 (Training phase)
+-        align_loss_i = self.align_contrastive_loss(all_items_origin[pos_items], all_items_aug[pos_items], self.align_temperature)
+-        # Total loss - Line 11 in Algorithm 2 (Training phase)
+-        return info_loss_origin + info_loss_aug + self.align_loss * (align_loss_u + align_loss_i)
++    
++        # Original view InfoNCE loss.
++        info_loss_origin, users_emb_origin, pos_emb_origin = (
++            self.cal_loss_origin(
++                users, pos_items, neg_items
++            )
++        )
++    
++        # Augmented view InfoNCE loss.
++        info_loss_aug, users_emb_aug, pos_emb_aug = (
++            self.cal_loss_aug(
++                users, pos_items, neg_items
++            )
++        )
++    
++        # User alignment loss.
++        align_loss_u = self.align_contrastive_loss(
++            users_emb_origin,
++            users_emb_aug,
++            self.align_temperature
++        )
++    
++        # Item alignment loss.
++        align_loss_i = self.align_contrastive_loss(
++            pos_emb_origin,
++            pos_emb_aug,
++            self.align_temperature
++        )
++    
++        # Total loss.
++        loss = (
++            info_loss_origin
++            + info_loss_aug
++            + self.align_loss * (
++                align_loss_u + align_loss_i
++            )
++        )
++    
++        return loss
+ 
+     @torch.no_grad()
+     def predict(self, users, items=None):
+@@ -165,4 +295,40 @@ class AlphaFree(AbstractModel):
+         items = torch.transpose(items, 0, 1)
+         rate_batch = torch.matmul(users, items) 
+ 
+-        return rate_batch.cpu().detach().numpy()
+\ No newline at end of file
++        return rate_batch.cpu().detach().numpy()
++
++    def encode_batch_items(
++        self,
++        pos_items,
++        neg_items,
++        item_features,
++        encoder
++    ):
++        # Combine positive and negative item IDs.
++        all_ids = torch.cat([
++            pos_items.reshape(-1),
++            neg_items.reshape(-1)
++        ])
++
++        # Encode each unique item only once.
++        unique_ids, inverse_indices = torch.unique(
++            all_ids,
++            sorted=True,
++            return_inverse=True
++        )
++
++        unique_embeddings = encoder(
++            item_features[unique_ids]
++        )
++
++        n_pos = pos_items.numel()
++
++        pos_emb = unique_embeddings[
++            inverse_indices[:n_pos]
++        ].reshape(*pos_items.shape, -1)
++
++        neg_emb = unique_embeddings[
++            inverse_indices[n_pos:]
++        ].reshape(*neg_items.shape, -1)
++
++        return pos_emb, neg_emb
+\ No newline at end of file
+diff --git a/models/base/RS.py b/models/base/RS.py
+index 6b0387a..8151465 100644
+--- a/models/base/RS.py
++++ b/models/base/RS.py
+@@ -1,3 +1,6 @@
++from pathlib import Path
++import pandas as pd
++from .utils import helper_load
+ from .util.cython.tools import float_type, is_ndarray
+ from .util import argmax_top_k
+ from .data import AlphaFreeData
+@@ -69,34 +72,103 @@ class AbstractRS(nn.Module):
+                 evaluation_inference(self.model, evaluator)
+ 
+     # Function training process from scratch
+-    def execute(self):
+-        self.save_args() 
+-        perf_str = str(self.args)
+-        with open(self.base_path + 'stats.txt','a') as f:
+-            f.write(perf_str+"\n")
++    # def execute(self):
++    #     self.save_args() 
++    #     perf_str = str(self.args)
++    #     with open(self.base_path + 'stats.txt','a') as f:
++    #         f.write(perf_str+"\n")
+ 
+-        self.model, self.start_epoch = self.restore_checkpoint(self.model, self.base_path, self.device) # restore the checkpoint
++    #     self.model, self.start_epoch = self.restore_checkpoint(self.model, self.base_path, self.device) # restore the checkpoint
+         
++    #     start_time = time.time()
++    #     # train the model if not test only
++    #     if not self.test_only:
++    #         print("start training") 
++    #         self.train()
++    #         # test the model
++    #         print("start testing")
++    #         self.model = self.restore_best_checkpoint(self.data.best_valid_epoch, self.model, self.base_path, self.device)
++    #     end_time = time.time()
++    #     self.model.eval() # evaluate the best model
++    #     print_str = "The best epoch is % d, total training cost is %.1f" % (max(self.data.best_valid_epoch, self.start_epoch), end_time - start_time)
++    #     with open(self.base_path +'stats.txt', 'a') as f:
++    #         f.write(print_str + "\n")
++
++    #     n_rets = {}
++    #     for i,evaluator in enumerate(self.evaluators[:]):
++    #         _, __, n_ret = evaluation(self.args, self.data, self.model, self.data.best_valid_epoch, self.base_path, evaluator, self.eval_names[i])
++    #         n_rets[self.eval_names[i]] = n_ret
++
++    #     self.recommend_top_k()
++    def execute(self):
++        self.save_args()
++    
++        self.model, self.start_epoch = (
++            self.restore_checkpoint(
++                self.model,
++                self.base_path,
++                self.device
++            )
++        )
++    
++        if self.test_only:
++            raise NotImplementedError(
++                "Use the trained checkpoint for inference."
++            )
++    
+         start_time = time.time()
+-        # train the model if not test only
+-        if not self.test_only:
+-            print("start training") 
+-            self.train()
+-            # test the model
+-            print("start testing")
+-            self.model = self.restore_best_checkpoint(self.data.best_valid_epoch, self.model, self.base_path, self.device)
+-        end_time = time.time()
+-        self.model.eval() # evaluate the best model
+-        print_str = "The best epoch is % d, total training cost is %.1f" % (max(self.data.best_valid_epoch, self.start_epoch), end_time - start_time)
+-        with open(self.base_path +'stats.txt', 'a') as f:
+-            f.write(print_str + "\n")
+-
+-        n_rets = {}
+-        for i,evaluator in enumerate(self.evaluators[:]):
+-            _, __, n_ret = evaluation(self.args, self.data, self.model, self.data.best_valid_epoch, self.base_path, evaluator, self.eval_names[i])
+-            n_rets[self.eval_names[i]] = n_ret
+-
+-        self.recommend_top_k()
++    
++        print("Start training AlphaFree.")
++        self.train()
++    
++        best_epoch = self.data.best_valid_epoch
++    
++        self.model = self.restore_best_checkpoint(
++            best_epoch,
++            self.model,
++            self.base_path,
++            self.device
++        )
++    
++        training_time = time.time() - start_time
++    
++        self.model.eval()
++    
++        print("Evaluating the best checkpoint.")
++    
++        val_recall = self.evaluate_full_ranking(
++            "valid", save_candidates=True
++        )
++    
++        test_recall = self.evaluate_full_ranking(
++            "test", save_candidates=True
++        )
++    
++        results = {
++            "method": "AlphaFree",
++            "hidden_size": self.args.hidden_size,
++            "min_train_positives":
++                self.args.min_train_positives,
++            "K_c": self.args.K_c,
++            "batch_size": self.args.batch_size,
++            "neg_sample": self.args.neg_sample,
++            "lr": self.args.lr,
++            "seed": self.args.seed,
++            "best_epoch": best_epoch + 1,
++            f"val_recall@{self.Ks}": val_recall,
++            f"test_recall@{self.Ks}": test_recall,
++            "training_time": training_time
++        }
++    
++        pd.DataFrame([results]).to_csv(
++            Path(self.base_path)
++            / "alphafree_results.csv",
++            index=False
++        )
++    
++        self.export_embeddings()
++    
++        print(json.dumps(results, indent=2))
+         
+ 
+     def save_args(self):
+@@ -104,20 +176,59 @@ class AbstractRS(nn.Module):
+             json.dump(self.args.__dict__, f, indent=2)
+ 
+    
+-    def train(self) -> None:
+-        self.set_optimizer() # get the optimizer
++    # def train(self) -> None:
++    #     self.set_optimizer() # get the optimizer
++    #     self.flag = False
++    #     for epoch in range(self.start_epoch, self.max_epoch):
++    #         if self.flag: # early stop
++    #             break
++    #         # All models
++    #         t1=time.time()
++    #         losses = self.train_one_epoch(epoch) # train one epoch
++    #         t2=time.time()
++    #         self.document_running_loss(losses, epoch, t2-t1) # report the loss
++    #         if (epoch + 1) % self.verbose == 0: # evaluate the model
++    #             self.eval_and_check_early_stop(epoch)
++    #     visualize_and_save_log(self.base_path +'stats.txt', self.dataset_name)
++
++    def train(self):
++        self.set_optimizer()
+         self.flag = False
+-        for epoch in range(self.start_epoch, self.max_epoch):
+-            if self.flag: # early stop
++        self.eval_history = []
++
++        for epoch in range(
++            self.start_epoch, self.max_epoch
++        ):
++            if self.flag:
+                 break
+-            # All models
+-            t1=time.time()
+-            losses = self.train_one_epoch(epoch) # train one epoch
+-            t2=time.time()
+-            self.document_running_loss(losses, epoch, t2-t1) # report the loss
+-            if (epoch + 1) % self.verbose == 0: # evaluate the model
++
++            t1 = time.time()
++
++            losses = self.train_one_epoch(epoch)
++
++            elapsed = time.time() - t1
++
++            self.document_running_loss(
++                losses, epoch, elapsed
++            )
++
++            print(
++                f"[Epoch {epoch + 1}] "
++                f"train_time={elapsed:.1f}s "
++                f"loss={losses[0]:.6f}"
++            )
++
++            if (
++                (epoch + 1) % self.verbose == 0
++                or epoch + 1 == self.max_epoch
++            ):
+                 self.eval_and_check_early_stop(epoch)
+-        visualize_and_save_log(self.base_path +'stats.txt', self.dataset_name)
++
++        pd.DataFrame(self.eval_history).to_csv(
++            Path(self.base_path)
++            / "alphafree_training_log.csv",
++            index=False
++        )
+ 
+     def train_one_epoch(self, epoch):
+         raise NotImplementedError
+@@ -217,22 +328,63 @@ class AbstractRS(nn.Module):
+         print('finish recommend top k')
+     
+     # define the evaluation process
++    # def eval_and_check_early_stop(self, epoch):
++    #     self.model.eval()
++
++    #     for i,evaluator in enumerate(self.evaluators):
++    #         tt1 = time.time()
++    #         is_best, temp_flag, n_ret = evaluation(self.args, self.data, self.model, epoch, self.base_path, evaluator, self.eval_names[i])
++    #         tt2 = time.time()
++    #         print("Evaluating %d [%.1fs]: %s" % (i, tt2 - tt1, self.eval_names[i]))
++    #         if is_best:
++    #             checkpoint_buffer=save_checkpoint(self.model, epoch, self.base_path, self.checkpoint_buffer, self.args.max2keep)
++            
++    #         # early stop
++    #         if temp_flag:
++    #             self.flag = True
++        
++        
++    #     self.model.train()
+     def eval_and_check_early_stop(self, epoch):
+         self.model.eval()
+ 
+-        for i,evaluator in enumerate(self.evaluators):
+-            tt1 = time.time()
+-            is_best, temp_flag, n_ret = evaluation(self.args, self.data, self.model, epoch, self.base_path, evaluator, self.eval_names[i])
+-            tt2 = time.time()
+-            print("Evaluating %d [%.1fs]: %s" % (i, tt2 - tt1, self.eval_names[i]))
+-            if is_best:
+-                checkpoint_buffer=save_checkpoint(self.model, epoch, self.base_path, self.checkpoint_buffer, self.args.max2keep)
+-            
+-            # early stop
+-            if temp_flag:
++        recall = self.evaluate_full_ranking("valid")
++
++        self.eval_history.append({
++            "epoch": epoch + 1,
++            f"val_recall@{self.Ks}": recall
++        })
++
++        if recall > self.data.best_valid_recall:
++            self.data.best_valid_recall = recall
++            self.data.best_valid_epoch = epoch
++            self.data.patience = 0
++
++            save_checkpoint(
++                self.model,
++                epoch,
++                self.base_path,
++                self.checkpoint_buffer,
++                self.args.max2keep
++            )
++
++            print(
++                f"New best checkpoint | "
++                f"Epoch {epoch + 1} | "
++                f"Recall@{self.Ks}: {recall:.6f}"
++            )
++
++        else:
++            self.data.patience += 1
++
++            print(
++                f"Early stopping counter: "
++                f"{self.data.patience}/{self.patience}"
++            )
++
++            if self.data.patience >= self.patience:
+                 self.flag = True
+-        
+-        
++
+         self.model.train()
+     
+     # load the checkpoint
+@@ -354,18 +506,274 @@ class AbstractRS(nn.Module):
+ 
+         return model
+     
+-    def get_evaluators(self, data):
+-        K_value = self.args.Ks
++    # def get_evaluators(self, data):
++    #     K_value = self.args.Ks
+        
+-        eval_train_user_list = data.train_user_list
++    #     eval_train_user_list = data.train_user_list
++
++    #     interaction_list_view = None
++    #     eval_valid = ProxyEvaluator(data,eval_train_user_list,data.valid_user_list,top_k=[K_value],group_view=interaction_list_view, dump_dict=merge_user_list([eval_train_user_list, data.test_user_list]))  
++    #     eval_test = ProxyEvaluator(data,eval_train_user_list,data.test_user_list,top_k=[K_value],group_view=interaction_list_view, dump_dict=merge_user_list([eval_train_user_list, data.valid_user_list]))
++    #     evaluators=[eval_valid, eval_test]
++    #     eval_names=["valid", "test"]
++
++    #     return evaluators, eval_names
++    def get_evaluators(self, data):
++        cf_path = (
++            Path(self.args.data_path)
++            / self.args.dataset
++            / "cf_data"
++        )
+ 
+-        interaction_list_view = None
+-        eval_valid = ProxyEvaluator(data,eval_train_user_list,data.valid_user_list,top_k=[K_value],group_view=interaction_list_view, dump_dict=merge_user_list([eval_train_user_list, data.test_user_list]))  
+-        eval_test = ProxyEvaluator(data,eval_train_user_list,data.test_user_list,top_k=[K_value],group_view=interaction_list_view, dump_dict=merge_user_list([eval_train_user_list, data.valid_user_list]))
+-        evaluators=[eval_valid, eval_test]
+-        eval_names=["valid", "test"]
++        self.seen_val, _ = helper_load(
++            cf_path / "seen_val.txt"
++        )
++
++        self.seen_test, _ = helper_load(
++            cf_path / "seen_test.txt"
++        )
++
++        self.eval_batch_size = 32
++
++        return ["valid", "test"], ["valid", "test"]
++
++    @torch.no_grad()
++    def evaluate_full_ranking(
++        self, split, save_candidates=False
++    ):
++        self.model.eval()
++
++        if split == "valid":
++            targets = self.data.valid_user_list
++            seen = self.seen_val
++        elif split == "test":
++            targets = self.data.test_user_list
++            seen = self.seen_test
++        else:
++            raise ValueError(f"Unknown split: {split}")
++
++        users = sorted(targets.keys())
++        recalls = []
++        candidate_rows = []
++
++        K = min(self.Ks, self.n_items)
++
++        # Encode all candidate items only once.
++        item_embeddings = self.model.mlp_origin(
++            self.model.init_item_cf_embeds
++        )
++
++        item_embeddings = torch.nn.functional.normalize(
++            item_embeddings, dim=-1
++        )
++
++        for start in range(
++            0, len(users), self.eval_batch_size
++        ):
++            batch_users = users[
++                start:start + self.eval_batch_size
++            ]
++
++            user_embeddings = (
++                self.model.calculate_user_embedding(
++                    batch_users
++                )
++            )
++
++            user_embeddings = self.model.mlp_origin(
++                user_embeddings
++            )
++
++            user_embeddings = (
++                torch.nn.functional.normalize(
++                    user_embeddings, dim=-1
++                )
++            )
++
++            scores = user_embeddings @ item_embeddings.T
++
++            # Mask historical interactions.
++            for row, user in enumerate(batch_users):
++                seen_items = seen.get(user, [])
++                truth = set(targets[user])
++
++                assert not truth.intersection(seen_items), (
++                    f"Ground truth overlaps with seen items: "
++                    f"user={user}, split={split}"
++                )
++
++                if seen_items:
++                    scores[row, seen_items] = -torch.inf
++
++            top_scores, top_indices = torch.topk(
++                scores, k=K, dim=1
++            )
++
++            top_indices = top_indices.cpu().numpy()
++            top_scores = top_scores.cpu().numpy()
++
++            for row, user in enumerate(batch_users):
++                truth = set(targets[user])
++
++                valid_mask = np.isfinite(top_scores[row])
++
++                recommended = top_indices[row][valid_mask]
++                recommended_scores = top_scores[row][valid_mask]
++
++                hits = len(truth.intersection(recommended))
++                recalls.append(hits / len(truth))
++
++                if save_candidates:
++                    for rank, (item, score) in enumerate(
++                        zip(recommended, recommended_scores),
++                        start=1
++                    ):
++                        candidate_rows.append({
++                            "user_idx": user,
++                            "item_idx": int(item),
++                            "rank": rank,
++                            "score": float(score),
++                            "relevant": int(item) in truth
++                        })
++
++        recall = float(np.mean(recalls))
++
++        print(
++            f"{split} Recall@{K}: {recall:.6f} "
++            f"| Users: {len(users)}"
++        )
++
++        if save_candidates:
++            self.save_candidates(candidate_rows, split)
++
++        return recall
++
++    def save_candidates(self, rows, split):
++        data_dir = (
++            Path(self.args.data_path)
++            / self.args.dataset
++        )
++
++        user_mapping = pd.read_parquet(
++            data_dir / "user_mapping.parquet"
++        )
++
++        item_mapping = pd.read_parquet(
++            data_dir / "item_mapping.parquet"
++        )
++
++        df = pd.DataFrame(rows)
++
++        df = df.merge(
++            user_mapping,
++            on="user_idx",
++            how="left",
++            validate="many_to_one"
++        )
++
++        df = df.merge(
++            item_mapping,
++            on="item_idx",
++            how="left",
++            validate="many_to_one"
++        )
++
++        assert df["user"].notna().all()
++        assert df["appid"].notna().all()
++
++        df = df[[
++            "user", "appid", "rank",
++            "score", "relevant"
++        ]]
++
++        split_name = "val" if split == "valid" else split
++
++        output_path = (
++            Path(self.base_path)
++            / f"alphafree_candidates_{split_name}.parquet"
++        )
++
++        df.to_parquet(output_path, index=False)
++
++        print(f"Candidates saved: {output_path}")
++
++    @torch.no_grad()
++    def export_embeddings(self):
++        self.model.eval()
+ 
+-        return evaluators, eval_names
++        data_dir = (
++            Path(self.args.data_path)
++            / self.args.dataset
++        )
++
++        user_mapping = pd.read_parquet(
++            data_dir / "user_mapping.parquet"
++        ).sort_values("user_idx")
++
++        item_mapping = pd.read_parquet(
++            data_dir / "item_mapping.parquet"
++        ).sort_values("item_idx")
++
++        # Export normalized item embeddings.
++        item_emb = self.model.mlp_origin(
++            self.model.init_item_cf_embeds
++        )
++
++        item_emb = torch.nn.functional.normalize(
++            item_emb, dim=-1
++        ).cpu().numpy()
++
++        np.savez(
++            Path(self.base_path)
++            / "alphafree_item_embeddings.npz",
++            appid=item_mapping["appid"].to_numpy(),
++            emb=item_emb
++        )
++
++        # Only evaluation users are required.
++        eval_users = sorted(
++            set(self.data.valid_user_list)
++            | set(self.data.test_user_list)
++        )
++
++        user_embeddings = []
++
++        for start in range(0, len(eval_users), 256):
++            batch_users = eval_users[start:start + 256]
++
++            emb = self.model.calculate_user_embedding(
++                batch_users
++            )
++
++            emb = self.model.mlp_origin(emb)
++
++            emb = torch.nn.functional.normalize(
++                emb, dim=-1
++            )
++
++            user_embeddings.append(
++                emb.cpu().numpy()
++            )
++
++        user_embeddings = np.concatenate(
++            user_embeddings, axis=0
++        )
++
++        original_users = (
++            user_mapping
++            .set_index("user_idx")
++            .loc[eval_users, "user"]
++            .to_numpy()
++        )
++
++        np.savez(
++            Path(self.base_path)
++            / "alphafree_user_embeddings.npz",
++            user=original_users,
++            emb=user_embeddings
++        )
++
++        print("AlphaFree embeddings exported.")
+ 
+ class AlphaFreeRS(AbstractRS):
+     '''
+diff --git a/models/base/data.py b/models/base/data.py
+index 9ac8bfb..24c0a98 100644
+--- a/models/base/data.py
++++ b/models/base/data.py
+@@ -34,7 +34,8 @@ class AbstractData:
+         self.infonce = args.infonce
+         self.num_workers = args.num_workers
+         self.dataset = args.dataset
+-
++        self.min_train_positives = args.min_train_positives
++        self.data_path = args.data_path
+         # Number of total users and items
+         self.n_users, self.n_items, self.n_observations = 0, 0, 0
+         self.users = []
+@@ -71,18 +72,67 @@ class AbstractData:
+             self.train_file)
+         self.valid_user_list, valid_item = helper_load(self.valid_file)
+         self.test_user_list, self.test_item_list = helper_load(self.test_file)
++        # Preserve the original user and item spaces.
++        all_users = sorted(self.train_user_list.keys())
++        all_items = sorted(train_item)
++
++        # Filter training users.
++        self.train_user_list = {
++            u: items
++            for u, items in self.train_user_list.items()
++            if len(items) >= self.min_train_positives
++        }
++
++        # Rebuild training interaction structures.
++        self.train_item_list = collections.defaultdict(list)
++        self.trainUser = []
++        self.trainItem = []
++
++        for u, items in self.train_user_list.items():
++            for i in items:
++                self.trainUser.append(u)
++                self.trainItem.append(i)
++                self.train_item_list[i].append(u)
++
++        train_item = set(self.trainItem)
++
++        # Evaluation users must retain their training histories.
++        eval_users = (
++            set(self.valid_user_list)
++            | set(self.test_user_list)
++        )
++
++        assert eval_users.issubset(self.train_user_list), \
++            "Some evaluation users were removed."
++
++        self.active_users = sorted(self.train_user_list.keys())
+         self.pop_dict_list = []
+ 
+-        temp_lst_u = [self.train_user_list, self.valid_user_list, self.test_user_list]
+-        temp_lst = [train_item, valid_item, self.test_item_list]
+-        self.users = list(set().union(*temp_lst_u))
+-        self.items = list(set().union(*temp_lst))
+-        self.items.sort()
++        # temp_lst_u = [self.train_user_list, self.valid_user_list, self.test_user_list]
++        # temp_lst = [train_item, valid_item, self.test_item_list]
++        # self.users = list(set().union(*temp_lst_u))
++        # self.items = list(set().union(*temp_lst))
++        # self.items.sort()
++        # self.n_users = len(self.users)
++        # self.n_items = len(self.items)
++        # print("n_users: ", self.n_users)
++        # print("n_items: ", self.n_items)
++
++        self.users = all_users
++        self.items = all_items
++
+         self.n_users = len(self.users)
+         self.n_items = len(self.items)
+ 
+-        print("n_users: ", self.n_users)
+-        print("n_items: ", self.n_items)
++        assert self.users == list(range(self.n_users))
++        assert self.items == list(range(self.n_items))
++
++        print("Active training users:", len(self.active_users))
++        print("Active training items:", len(train_item))
++        print("Isolated items:", self.n_items - len(train_item))
++        print("Training edges:", len(self.trainUser))
++
++
+         
+         for i in self.train_user_list:
+             self.n_observations += len(self.train_user_list[i])
+@@ -144,7 +194,7 @@ class AbstractData:
+         print("load finish")
+       
+     def get_dataloader(self):
+-        self.train_data = TrainDataset(self.model_name, self.users, self.train_user_list, self.user_pop_idx, self.item_pop_idx, \
++        self.train_data = TrainDataset(self.model_name, self.active_users, self.train_user_list, self.user_pop_idx, self.item_pop_idx, \
+                                         self.neg_sample, self.n_observations, self.n_items, self.sample_items, self.infonce, self.items, self.nu_info, self.ni_info)
+ 
+         self.train_loader = DataLoader(self.train_data, batch_size=self.batch_size, shuffle=True, num_workers=self.num_workers, drop_last=True)
+@@ -178,10 +228,11 @@ class TrainDataset(torch.utils.data.Dataset):
+ 
+         index = index % len(self.train_user_list)
+         user = self.users[index]
+-        if self.train_user_list[user] == []:
+-            pos_items = 0
+-        else:
+-            pos_item = rd.choice(self.train_user_list[user])
++        # if self.train_user_list[user] == []:
++        #     pos_items = 0
++        # else:
++        #     pos_item = rd.choice(self.train_user_list[user])
++        pos_item = rd.choice(self.train_user_list[user])
+ 
+         user_pop = self.user_pop_idx[user]
+         pos_item_pop = self.item_pop_idx[pos_item]
+@@ -215,6 +266,11 @@ class AlphaFreeData(AbstractData):
+         super().__init__(args)
+     
+     def add_special_model_attr(self, args):
++        preprocessed_path = (
++            f"{args.data_path}{args.dataset}/"
++            f"preprocessed_min{args.min_train_positives}"
++            f"_kc{args.K_c}_{args.lm_model}/"
++        )
+         self.lm_model = args.lm_model
+         loading_path = args.data_path + args.dataset + '/item_info/'
+         embedding_path_dict = {
+@@ -230,7 +286,7 @@ class AlphaFreeData(AbstractData):
+             self.generate_language_representations(args)
+         
+         # Preprocessing - augmentations
+-        if os.path.isdir(args.data_path + args.dataset + '/preprocessed/') == False:
++        if os.path.isdir(preprocessed_path) == False:
+             print("No saved augmentations, start preprocessing ...")
+             ## Load language model representations
+             self.item_cf_embeds_original = np.load(loading_path + embedding_path_dict[self.lm_model])
+@@ -255,7 +311,7 @@ class AlphaFreeData(AbstractData):
+             self.aug_user_interact_matrix = self.augment_user_interact_matrix(pairs, self.item_item_sim_dict)
+             
+             # Save augmentations
+-            save_path = args.data_path + args.dataset + '/preprocessed/'
++            save_path = preprocessed_path
+             if not os.path.exists(save_path):
+                 os.makedirs(save_path)
+             sparse.save_npz(save_path + 'user_interact_matrix.npz', self.user_interact_matrix)
+@@ -264,11 +320,11 @@ class AlphaFreeData(AbstractData):
+         # Loading saved augmentations
+         else:
+             print("Found saved augmentations, loading ...")
+-            self.user_interact_matrix = sparse.load_npz(args.data_path + args.dataset + '/preprocessed/user_interact_matrix.npz')
+-            self.aug_user_interact_matrix = sparse.load_npz(args.data_path + args.dataset + '/preprocessed/aug_user_interact_matrix.npz')
++            self.user_interact_matrix = sparse.load_npz(preprocessed_path + '/user_interact_matrix.npz')
++            self.aug_user_interact_matrix = sparse.load_npz(preprocessed_path + '/aug_user_interact_matrix.npz')
+             self.item_cf_embeds_original = np.load(loading_path + embedding_path_dict[self.lm_model])
+-            self.item_cf_embeds_augmented = np.load(args.data_path + args.dataset + '/preprocessed/item_cf_embeds_augmented.npy')
+-            
++            self.item_cf_embeds_augmented = np.load(preprocessed_path + '/item_cf_embeds_augmented.npy')
++
+         torch.cuda.empty_cache()
+ 
+     def generate_language_representations(self, args):
+@@ -277,7 +333,7 @@ class AlphaFreeData(AbstractData):
+             print("No item title found for language representation generation ...")
+             raise FileNotFoundError
+         
+-        model_id = "meta-llama/Llama-3.1-8B"
++        model_id = os.environ.get("ALPHAFREE_LM", "meta-llama/Llama-3.1-8B")
+         start_time = time.time()
+         embed_pipeline = pipeline(
+             "feature-extraction",
+@@ -315,20 +371,51 @@ class AlphaFreeData(AbstractData):
+         item_item_sim = A.T.dot(A)  # Item-Item Co-occurrence matrix
+         item_item_sim = item_item_sim.tocsr()
+        
+-        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
++        # device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+ 
+-        #load item Language Representations 
+-        item_embeds = torch.from_numpy(self.item_cf_embeds_original).to(device) 
+-        n_items = item_embeds.shape[0]
++        # #load item Language Representations 
++        # item_embeds = torch.from_numpy(self.item_cf_embeds_original).to(device) 
++        # n_items = item_embeds.shape[0]
+         
+-        sim_sum = torch.zeros(n_items, device=device)
+-        # Compute LR-based similarity sum for each item, in batches to save memory. - Line 7 in Algorithm 1 (Preprocessing phase)
++        # sim_sum = torch.zeros(n_items, device=device)
++        # # Compute LR-based similarity sum for each item, in batches to save memory. - Line 7 in Algorithm 1 (Preprocessing phase)
++        # for start in range(0, n_items, batch_size):
++        #     end = min(start + batch_size, n_items)
++        #     sims = torch.matmul(item_embeds[start:end], item_embeds.T)  # (batch, n_items)
++        #     sim_sum[start:end] = sims.sum(dim=1)
++        # # Item-wise sum -> mean 
++        # embedding_based_sim_mean = (sim_sum / n_items).cpu().numpy()  
++
++        # Compute the mean inner-product similarity
++        # without constructing the pairwise similarity matrix.
++        item_embeds = self.item_cf_embeds_original
++        n_items = item_embeds.shape[0]
++
++        assert n_items == self.n_items
++
++        mean_embedding = np.mean(
++            item_embeds,
++            axis=0,
++            dtype=np.float32
++        )
++
++        embedding_based_sim_mean = np.empty(
++            n_items,
++            dtype=np.float32
++        )
++
+         for start in range(0, n_items, batch_size):
+             end = min(start + batch_size, n_items)
+-            sims = torch.matmul(item_embeds[start:end], item_embeds.T)  # (batch, n_items)
+-            sim_sum[start:end] = sims.sum(dim=1)
+-        # Item-wise sum -> mean 
+-        embedding_based_sim_mean = (sim_sum / n_items).cpu().numpy()  
++
++            batch = item_embeds[start:end].astype(
++                np.float32, copy=False
++            )
++
++            embedding_based_sim_mean[start:end] = (
++                batch @ mean_embedding
++            )
++
++        print("Mean language similarities computed.")
+         
+         # Behavioral and semantic filtering.
+         item_knn = {}
+diff --git a/models/base/parse.py b/models/base/parse.py
+index fefdf6a..13f3089 100644
+--- a/models/base/parse.py
++++ b/models/base/parse.py
+@@ -64,6 +64,8 @@ def build_parser():
+                 help='The base language model')
+     parser.add_argument('--tau_a', type=float, default=0,
+                 help='tau_a')
++    parser.add_argument('--min_train_positives', type=int, default=1,
++                        help='drop training users with fewer positives')
+     parser.add_argument('--K_c', type=int, default=0,
+                 help='K_c')
+     parser.add_argument('--lambda_align', type=float, default=0.07,
