@@ -1,4 +1,4 @@
-"""Task 3: Basic CF, semantic retrieval and their hybrid (slide 9, Exp. 3).
+"""Per-player test Recall@100 of CF, semantic retrieval and the hybrid (for 17_alphafree_compare.py).
 
 Every choice (hyperparameters, embedding model, fusion weight) is made on validation
 Recall@100; the test set is scored once with the chosen settings.

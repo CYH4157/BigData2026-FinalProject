@@ -1,4 +1,4 @@
-# 第 1–3 項初步結果（2026-12-05 更新）
+# 第 1–4 項結果（2026-12-12 更新）
 
 資料切分和投影片第 6 頁完全一致。所有參數只用驗證集挑選，測試集只評一次。
 
@@ -185,7 +185,7 @@ Kimi-K3 太慢，只跑了驗證／測試玩家的全部訓練評論（36,312 �
 
 Hybrid 比 CF 高 0.0067（95% CI 0.0011–0.0119），比語意檢索高 0.0167（0.0103–0.0227）。隨機猜是 0.0012。
 
-## 第 3 項：AlphaFree 檢索（`code/17_alphafree_compare.py`，結果 `recommendation/alphafree_compare.csv`）
+## 第 4 項：AlphaFree 檢索（`code/17_alphafree_compare.py`，結果 `recommendation/alphafree_compare.csv`）
 
 AlphaFree（WWW '26）不用玩家 ID 和 GNN，靠遊戲標題的語言表示（Llama-3.1-8B）加上對比學習。使用組員轉好的 steam2025 資料，設定照 `README_steam2025.md`：維度 64、batch 512、負樣本 256、lr 0.0005、K_c 3、訓練玩家至少 2 個正例（54,001 位玩家、61,500 款遊戲），最多 50 epoch，驗證 Recall@100 連續 5 次沒進步就停。共跑 6 個 seed（42、1–5）。測試玩家和候選遊戲與上表相同。
 
