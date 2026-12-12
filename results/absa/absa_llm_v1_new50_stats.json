@@ -1,0 +1,10 @@
+{
+  "method": "Qwen/Qwen3-8B prompt v1",
+  "reviews": 50,
+  "seconds": 4.8,
+  "reviews_per_sec": 10.4,
+  "hardware": "1x H100 NVL",
+  "json_failed": 0,
+  "evidence_not_verbatim": 0.1739,
+  "reviews_with_aspect": 0.98
+}

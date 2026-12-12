@@ -1,0 +1,12 @@
+{
+  "method": "Kimi-K3 via https://inner-medusa.genai.nchc.org.tw/v1 prompt v1",
+  "reviews": 50,
+  "seconds_this_run": 163.0,
+  "reviews_per_sec": 0.31,
+  "hardware": "hosted API",
+  "failed": 0,
+  "first_errors": [],
+  "opinions": 108,
+  "evidence_not_verbatim": 0.0,
+  "reviews_with_aspect": 0.94
+}

@@ -20,7 +20,8 @@ handoff/                    給第 4、5 項與 Demo 的交接資料（handoff/R
   eval/                     統一評估 evaluate_sampled.py 與抽樣評估資料
 deploy/                     三個 LLM 的部署步驟與腳本：qwen3-8b/、qwen3.8-27b/、kimi-k3/
 slides/                     結果投影片（Group02_results.pdf）與 HTML 原始檔
-absa_annotation_human50.xlsx  人工標註（50 則）
+absa_annotation_human_final.xlsx  最終人工標註（100 則）
+absa_annotation_human50.xlsx  先前的人工標註（50 則）
 absa_annotation.xlsx          標註表（含 AI-labelled reference，不是人工標註）
 ```
 

@@ -1,6 +1,6 @@
-"""Compare extraction models on the same 250 labelled reviews (prompt v1 for every LLM).
+"""Compare extraction models on the same labelled reviews (prompt v1 for every LLM).
 
-Reference 1: human labels (n=50, the main test). Reference 2: AI-labelled 200 (labelled by Claude;
+Reference 1: human labels (the main test: 50 reviews, plus 50 new ones once labelled; absa_annotation_human_final.xlsx). Reference 2: AI-labelled 200 (labelled by Claude;
 none of the compared models is Claude, but those labels are stricter than the human ones).
 Each model is compared with Qwen3-8B by a paired bootstrap over reviews.
 
@@ -63,18 +63,28 @@ human = load_gold(human_path, "annotate")
 for rid in [41116883, 102246933, *ai]:   # advised by Claude, or copied from the AI sheet
     human.pop(rid, None)
 
-NEW3 = {"absa_llm_v1_tune": "absa_llm_v1_new3", "absa_api_gemma4_31b_tune": "absa_api_gemma4_31b_new3",
-        "absa_api_kimik3_tune": "absa_api_kimik3_new3"}   # the 3 reviews added to the human sheet later
+# Reviews added to the human sheet later, run separately with the same settings: the 3 "new3" reviews,
+# and the 50 new reviews (ids_new50.txt). reader-small and VADER already cover the whole sample.
+EXTRA = {"absa_llm_v1_tune": ["absa_llm_v1_new3", "absa_llm_v1_new50"],
+         "absa_llm_qwen38_27b_tune": ["absa_llm_qwen38_27b_new50"],
+         "absa_api_gemma4_31b_tune": ["absa_api_gemma4_31b_new3", "absa_api_gemma4_31b_new50"],
+         "absa_api_kimik3_tune": ["absa_api_kimik3_new3", "absa_api_kimik3_new50"]}
 preds = {}
 for k, v in MODELS.items():
     if (d / f"{v}.parquet").exists():
         parts = [pd.read_parquet(d / f"{v}.parquet")]
-        if v in NEW3 and (d / f"{NEW3[v]}.parquet").exists():
-            parts.append(pd.read_parquet(d / f"{NEW3[v]}.parquet"))
+        parts += [pd.read_parquet(d / f"{e}.parquet") for e in EXTRA.get(v, []) if (d / f"{e}.parquet").exists()]
         preds[k] = pd.concat(parts, ignore_index=True)
 missing = [k for k in MODELS if k not in preds]
 if missing:
     print("not run yet:", ", ".join(missing))
+# A review with no model output would silently count as "no aspects found", so refuse to score
+# labelled new-50 reviews until every LLM has been run on them.
+ids50 = d / "ids_new50.txt"
+if ids50.exists() and human.keys() & {int(x) for x in ids50.read_text().split()}:
+    absent = [e for v in MODELS.values() for e in EXTRA.get(v, []) if e.endswith("_new50") and not (d / f"{e}.parquet").exists()]
+    if absent:
+        sys.exit(f"the human sheet has new-50 reviews but these runs are missing: {', '.join(absent)}")
 
 rows = []
 for label, gold in ((f"human (n={len(human)})", human), (f"AI-labelled (n={len(ai)})", ai)):
