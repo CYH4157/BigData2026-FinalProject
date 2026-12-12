@@ -185,6 +185,32 @@ Kimi-K3 太慢，只跑了驗證／測試玩家的全部訓練評論（36,312 �
 
 Hybrid 比 CF 高 0.0067（95% CI 0.0011–0.0119），比語意檢索高 0.0167（0.0103–0.0227）。隨機猜是 0.0012。
 
+## 第 3 項：AlphaFree 檢索（`code/17_alphafree_compare.py`，結果 `recommendation/alphafree_compare.csv`）
+
+AlphaFree（WWW '26）不用玩家 ID 和 GNN，靠遊戲標題的語言表示（Llama-3.1-8B）加上對比學習。使用組員轉好的 steam2025 資料，設定照 `README_steam2025.md`：維度 64、batch 512、負樣本 256、lr 0.0005、K_c 3、訓練玩家至少 2 個正例（54,001 位玩家、61,500 款遊戲），最多 50 epoch，驗證 Recall@100 連續 5 次沒進步就停。共跑 6 個 seed（42、1–5）。測試玩家和候選遊戲與上表相同。
+
+| 方法 | 測試集 Recall@100 |
+|---|---|
+| CF（ALS） | 0.0310 |
+| 語意檢索 | 0.0210 |
+| Hybrid | 0.0377 |
+| AlphaFree（6 個 seed 平均） | 0.0321（sd 0.0012，0.0302–0.0334） |
+
+成對 bootstrap（和上面同樣做法，測試玩家抽 2,000 次）。AlphaFree 先把每位玩家在 6 個 seed 的 recall 取平均：
+
+| 比較 | 差距 | 95% CI |
+|---|---|---|
+| AlphaFree − CF | +0.0011 | −0.0059 到 +0.0081 |
+| AlphaFree − 語意檢索 | **+0.0111** | +0.0048 到 +0.0174 |
+| AlphaFree − Hybrid | −0.0056 | −0.0123 到 +0.0014 |
+
+AlphaFree 顯著優於語意檢索，和 CF 差不多，沒有超過 Hybrid；每個 seed 單獨比結論都一樣。所以候選檢索維持用 Hybrid。驗證分數高的 seed，測試分數不一定高，報告請用多 seed 平均。
+
+執行細節：
+- 伺服器的 Hugging Face 帳號沒有 `meta-llama/Llama-3.1-8B` 的權限，改用同一份權重的公開鏡像 `unsloth/Meta-Llama-3.1-8B`（在 AlphaFree 的 `data.py` 加了環境變數 `ALPHAFREE_LM` 指定模型）。
+- 組員版本的 `models/base/parse.py` 缺 `--min_train_positives` 參數（`data.py` 有用到），補上 `type=int, default=1` 才能執行。
+- 每位玩家的 CF／語意／Hybrid recall 由 `code/07b_retrieval_per_user.py` 重算（和 `07_retrieval.py` 選法相同，數字一致）。
+
 ## 第 3 項：重排 Top-100（測試集）
 
 | 方法 | NDCG@10 | Recall@10 |
