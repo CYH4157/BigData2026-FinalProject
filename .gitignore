@@ -8,3 +8,7 @@ handoff/absa/absa_llm_q38_full.parquet
 handoff/data/interactions.parquet
 handoff/data/items.parquet
 handoff/recommendation/cf_item_embeddings_f16.npz
+demo/index.html
+demo/player_map.csv
+demo/expected_ranks.json
+demo/*.bat

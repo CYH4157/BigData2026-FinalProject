@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Group 02 · Aspect-aware game recommendation</title>
+<style>
+:root{--bg:#F3F1EA;--card:#FBFAF6;--ink:#192F3A;--mute:#5C6B71;--rule:#C8CEC9;--player:#1F6F9F;--game:#B35438;--tint:#F5E3D4;color-scheme:light}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Arial,"Microsoft JhengHei","Microsoft YaHei",sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--player);outline-offset:2px}
+header{display:flex;align-items:center;flex-wrap:wrap;gap:8px 28px;padding:12px 24px;border-bottom:1px solid var(--rule)}
+h1{font-size:20px;margin:0;margin-right:auto}
+h2{font-size:17px;margin:0 0 8px}
+h3{font-size:15px;margin:18px 0 6px}
+nav{display:flex;gap:4px}
+nav button{border:0;background:none;padding:8px 12px;border-bottom:3px solid transparent}
+nav button[aria-selected=true]{border-color:var(--game);font-weight:700}
+main{padding:16px 24px 28px;max-width:1560px;margin:auto}
+.mute{color:var(--mute);font-size:13px}
+#rec{display:grid;grid-template-columns:270px minmax(0,1fr) minmax(340px,400px);gap:28px}
+select{width:100%;padding:8px;background:var(--card);border:1px solid var(--mute);border-radius:4px}
+.sl{display:grid;grid-template-columns:86px 1fr 42px;align-items:center;gap:8px;height:29px}
+.sl input{width:100%;accent-color:var(--player);margin:0}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+.btn{border:1px solid var(--mute);background:var(--card);border-radius:4px;padding:7px 12px}
+.btn:disabled{opacity:.45;cursor:default}
+.sw{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+.sw input{width:18px;height:18px;accent-color:var(--ink)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.held{margin:10px 0 12px;padding:10px 14px;background:var(--tint);border-radius:4px}
+.held b.n{font-size:22px;font-variant-numeric:tabular-nums}
+.heldlink{border:0;background:none;padding:0;font-weight:700;text-decoration:underline;text-align:left}
+.bump{display:grid;grid-template-columns:minmax(0,1fr) 76px minmax(0,1fr)}
+.bump h2{height:24px;font-size:15px;margin:0 0 6px}
+.bump svg{width:76px;height:480px;display:block;margin-top:30px}
+.g{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;height:44px;margin-bottom:4px;padding:0 10px;text-align:left;border:1px solid var(--rule);border-radius:4px;background:var(--card)}
+.g:hover{border-color:var(--ink)}
+.g[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.g .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.g.hit{background:var(--tint);font-weight:700}
+.g .mv{font-size:13px;color:var(--mute);font-weight:400;white-space:nowrap}
+.key{display:flex;gap:16px;font-size:13px;margin:8px 0 4px}
+.key i{display:inline-block;width:12px;height:8px;border-radius:2px;margin-right:6px}
+.asp{line-height:1.2;display:grid;grid-template-columns:86px 1fr 52px;gap:8px;align-items:center;height:25px}
+.tr{position:relative;height:18px}
+.tr::before{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--rule)}
+.tr i{position:absolute;height:7px}
+blockquote{margin:4px 0;padding:0;font-size:14px;overflow-wrap:anywhere}
+.ev{display:grid;grid-template-columns:52px 1fr;gap:2px 10px;font-size:14px;margin-bottom:12px}
+.ev b{font-size:13px}.ev .p{color:var(--player)}.ev .q{color:var(--game)}
+details{margin-top:16px;font-size:14px}summary{cursor:pointer}
+#ext,#live{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px}
+#live input,#live textarea{width:100%;padding:9px;background:var(--card);border:1px solid var(--mute);border-radius:4px;font:inherit;color:inherit}
+#live textarea{height:190px;resize:vertical;font-size:17px;line-height:1.5}
+#live label{display:block;margin:12px 0 4px;font-weight:700}
+#live td,#live th{text-align:left;padding:9px 8px}
+.go{background:var(--ink);color:#fff;border-color:var(--ink)}
+.st{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.txt{font-size:19px;line-height:1.6;overflow-wrap:anywhere;margin:14px 0}
+mark{background:var(--tint);color:inherit;box-shadow:0 2px 0 var(--game)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;text-align:center}
+th,td{padding:7px 4px;border-bottom:1px solid var(--rule)}
+th:first-child{text-align:left}
+thead th{vertical-align:bottom;font-size:13px}
+thead button{border:0;background:none;padding:4px;font-weight:700;font-size:13px;border-bottom:3px solid transparent}
+thead button[aria-pressed=true]{border-color:var(--game)}
+.c{display:inline-block;min-width:30px;padding:2px 6px;border-radius:3px;font-weight:700}
+.ok{background:var(--ink);color:#fff}.bad{border:1.5px solid var(--game)}.miss{font-weight:400;font-size:13px;color:var(--mute)}.hum{font-weight:700}
+.nav2{display:flex;gap:8px;margin-top:10px}
+@media(max-width:1150px){#rec{grid-template-columns:240px minmax(0,1fr)}#why{grid-column:1/-1}#ext,#live{grid-template-columns:1fr}}
+@media(max-width:760px){#rec{grid-template-columns:minmax(0,1fr)}main{padding:12px 16px}header{padding:12px 16px}.bump{grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr)}.bump svg{width:24px}.g{padding:0 6px;gap:4px;grid-template-columns:20px minmax(0,1fr)}.g .mv{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Aspect-aware game recommendation</h1>
+  <nav role="tablist">
+    <button role="tab" id="t-rec" aria-controls="rec" aria-selected="true">Recommendations</button>
+    <button role="tab" id="t-ext" aria-controls="ext" aria-selected="false">Aspect extraction</button>
+    <button role="tab" id="t-live" aria-controls="live" aria-selected="false">Live extraction</button>
+  </nav>
+  <span class="mute">Group 02</span>
+</header>
+<main>
+<section id="rec" role="tabpanel" aria-labelledby="t-rec">
+  <div>
+    <h2><label for="player">Test player</label></h2>
+    <select id="player"></select>
+    <p id="facts" class="mute"></p>
+    <h2>What this player cares about</h2>
+    <div id="sliders"></div>
+    <button id="reset" class="btn" style="margin-top:8px">Reset to profile</button>
+    <p class="mute">Profile from the player's training reviews. Difficulty: − easy, + hard. Content: − short, + long.</p>
+  </div>
+  <div>
+    <div class="top">
+      <h2 style="margin:0">Top 10 from this player's 100 candidates</h2>
+      <label class="sw"><input type="checkbox" id="text"> Use review embedding + cross-encoder</label>
+    </div>
+    <div id="held" class="held" aria-live="polite"></div>
+    <div class="bump">
+      <div><h2>Without aspect</h2><div id="left"></div></div>
+      <svg id="lines" viewBox="0 0 76 480" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div><h2>With aspect</h2><div id="right"></div></div>
+    </div>
+    <details>
+      <summary>How to read this page</summary>
+      <p>Candidates are the real Hybrid Top-100 (0.2 CF + 0.8 semantic) retrieved from 86,360 games. Weights were chosen on validation, separately with and without aspect, so with the text signals on the cross-encoder weight also differs (0.3 without aspect, 0.5 with). Moving a slider replaces the player's profile value and reranks the right-hand list.</p>
+      <p id="honest"></p>
+    </details>
+  </div>
+  <div id="why" aria-live="polite"></div>
+</section>
+<section id="ext" role="tabpanel" aria-labelledby="t-ext" hidden>
+  <div>
+    <h2><label for="rev">Labelled review</label></h2>
+    <select id="rev"></select>
+    <div class="nav2"><button class="btn" id="prev">Previous</button><button class="btn" id="next">Next</button></div>
+    <p class="txt" id="txt"></p>
+    <p class="mute" id="evnote"></p>
+  </div>
+  <div>
+    <h2>What each method found</h2>
+    <p class="mute">Select a method to highlight the text it quoted. F1 counts aspect and sentiment together, on all 100 human-labelled reviews.</p>
+    <div class="scroll"><table id="tab"></table></div>
+    <p class="mute">+ praise, − complaint, ○ neutral. Filled: matches the human label. Outlined: wrong sentiment, or an aspect the human did not mark.</p>
+  </div>
+</section>
+<section id="live" role="tabpanel" aria-labelledby="t-live" hidden>
+  <div>
+    <div class="st"><span id="conn" role="status"></span><button class="btn" id="recheck">Check connection</button></div>
+    <label for="lgame">Game</label>
+    <input id="lgame" autocomplete="off" placeholder="Optional">
+    <label for="ltext">Review</label>
+    <textarea id="ltext" maxlength="4000" placeholder="Type or paste a review"></textarea>
+    <div class="nav2"><button class="btn go" id="go">Extract aspects</button><button class="btn" id="ex1">Example A</button><button class="btn" id="ex2">Example B</button></div>
+    <p class="mute">Qwen3-8B with the same prompt and output format as the full extraction of 690,796 reviews. Its F1 on the human labels is <span id="lf1"></span>, so it makes mistakes.</p>
+  </div>
+  <div id="lout" aria-live="polite"><h2>Extracted aspects</h2><p class="mute">Results appear here.</p></div>
+</section>
+</main>
+<script>
+const D=/*DATA*/null;
+const $=i=>document.getElementById(i),A=D.aspects,GL={"+":"+","-":"−","0":"○"};
+const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p))a in e&&a!=="style"?e[a]=v:e.setAttribute(a,v);e.append(...k);return e};
+const cap=s=>s[0].toUpperCase()+s.slice(1),sg=(v,d=2)=>(v<-.5*10**-d?"−":v>=.5*10**-d?"+":"")+Math.abs(v).toFixed(d);
+let pi=0,pref=[],sel=null,L=[];
+function ranks(cs,pf,w){
+  const asp=cs.map(c=>{const s=D.games[c[0]].s;return s?s.reduce((t,v,i)=>t+(v??0)*(pf[i]??0),0):null});
+  const ok=asp.filter(v=>v!==null),m=ok.reduce((a,b)=>a+b,0)/(ok.length||1),sd=Math.sqrt(ok.reduce((a,b)=>a+(b-m)**2,0)/(ok.length||1));
+  const z=asp.map(v=>v===null||sd<1e-9?0:(v-m)/sd);
+  const sc=cs.map((c,i)=>c[1]+w[0]*c[2]+w[1]*c[3]+w[2]*z[i]);
+  const o=sc.map((_,i)=>i).sort((a,b)=>sc[b]-sc[a]||a-b),r=[];o.forEach((i,k)=>r[i]=k+1);
+  return{r,asp,z}}
+function selfCheck(exp){let bad=0,n=0;D.players.forEach((p,i)=>["base","base_aspect","text","text_aspect"].forEach((m,j)=>ranks(p.c,p.pref,D.weights[m]).r.forEach((v,k)=>{n++;if(v!==exp[i*4+j][k])bad++})));return{n,bad}}
+const GN={up:"Aspect moves their held-out game up",mixed:"One held-out game up, another down",same:"No change",down:"Aspect moves their held-out game down",none:"No held-out game in the 100 candidates"};
+function init(){
+  for(const g in GN){const o=el("optgroup",{label:GN[g]});D.players.forEach((p,i)=>{if(p.group!==g)return;const h=p.c.find(c=>c[4]);
+    o.append(el("option",{value:i},`Player ${String(i+1).padStart(2,"0")}`+(h?` · ${D.games[h[0]].n}`:"")))});if(o.children.length)$("player").append(o)}
+  A.forEach((a,i)=>{const r=el("input",{type:"range",min:-1,max:1,step:.05,id:"s"+i});
+    r.oninput=()=>{pref[i]=+r.value;$("v"+i).textContent=sg(pref[i]);render()};
+    $("sliders").append(el("div",{className:"sl"},el("label",{htmlFor:"s"+i},cap(a)),r,el("span",{className:"num mute",id:"v"+i})))});
+  $("player").onchange=e=>load(+e.target.value);$("reset").onclick=()=>load(pi);$("text").onchange=()=>{render()};
+  const tabs=["rec","ext","live"];for(const t of tabs)$("t-"+t).onclick=()=>{tabs.forEach(k=>{$(k).hidden=k!==t;$("t-"+k).setAttribute("aria-selected",k===t)});if(t==="live"&&LOCAL)check();else if(t==="live"&&!$("conn").dataset.on)$("conn").textContent="Not checked yet. "+HOW};
+  initLive();
+  D.ext.forEach((e,i)=>$("rev").append(el("option",{value:i},`${e.game} (${e.rec?"Recommended":"Not Recommended"})`)));
+  $("rev").onchange=e=>showRev(+e.target.value);$("prev").onclick=()=>showRev((ri+D.ext.length-1)%D.ext.length);$("next").onclick=()=>showRev((ri+1)%D.ext.length);
+  load(0);showRev(0)}
+function load(i){
+  pi=i;const p=D.players[i];pref=p.pref.map(v=>v??0);$("player").value=i;
+  pref.forEach((v,k)=>{$("s"+k).value=v;$("v"+k).textContent=sg(v)});
+  $("facts").textContent=`${p.reviews} training reviews, ${p.liked} recommended. Recently liked: ${p.recent.join(", ")}.`;
+  const h=p.c.find(c=>c[4]);sel=h?h[0]:null;render()}
+function render(){
+  const p=D.players[pi],t=$("text").checked,w=D.weights[t?"text_aspect":"base_aspect"],b=ranks(p.c,pref,[w[0],t?D.weights.text[1]:0,0]),f=ranks(p.c,pref,w);
+  L=p.c.map((c,i)=>({id:c[0],hit:c[4],a:b.r[i],b:f.r[i],asp:f.asp[i],z:f.z[i]}));
+  const changed=pref.some((v,i)=>Math.abs(v-(p.pref[i]??0))>.026);$("reset").disabled=!changed;
+  if(sel===null)sel=L.find(x=>x.b===1).id;
+  const pa=L.filter(x=>x.hit&&x.a>10).sort((x,y)=>x.a-y.a),pb=L.filter(x=>x.hit&&x.b>10).sort((x,y)=>x.b-y.b),np=Math.max(pa.length,pb.length),ht=480+(np?16+np*48:0);
+  const H=$("held");H.replaceChildren();const hs=L.filter(x=>x.hit);
+  if(!hs.length)H.append("None of the games this player recommended later are among the 100 candidates.");
+  hs.forEach(x=>{const k=el("button",{className:"heldlink"},D.games[x.id].n);k.onclick=()=>pick(x.id);
+    H.append(el("div",{},"Recommended later by this player: ",k," ",el("b",{className:"n"},`#${x.a} → #${x.b}`),changed?" with your slider values":""))});
+  const row=(x,r,o)=>{const e=el("button",{className:"g"+(x.hit?" hit":""),title:D.games[x.id].n},el("span",{className:"num"},r),el("span",{className:"t"},D.games[x.id].n),el("span",{className:"mv"},o));
+    e.setAttribute("aria-pressed",x.id===sel);e.onclick=()=>pick(x.id);return e};
+  $("left").replaceChildren(...L.filter(x=>x.a<=10).sort((x,y)=>x.a-y.a).map(x=>row(x,x.a,x.b>10?`to #${x.b}`:"")));
+  $("right").replaceChildren(...L.filter(x=>x.b<=10).sort((x,y)=>x.b-y.b).map(x=>row(x,x.b,x.a>10?`from #${x.a}`:x.a===x.b?"":x.a>x.b?`▲ ${x.a-x.b}`:`▼ ${x.b-x.a}`)));
+  const y=(r,x,pin)=>r<=10?(r-1)*48+22:x.hit?496+pin.indexOf(x)*48+22:480,NS="http://www.w3.org/2000/svg";
+  $("lines").replaceChildren(...L.filter(x=>x.hit||x.a<=10||x.b<=10).sort((x,y)=>(x.id===sel)-(y.id===sel)).map(x=>{const l=document.createElementNS(NS,"path"),on=x.hit||x.id===sel,
+    y1=y(x.a,x,pa),y2=y(x.b,x,pb);l.setAttribute("d",`M2 ${y1}C38 ${y1} 38 ${y2} 74 ${y2}`);l.setAttribute("fill","none");
+    l.setAttribute("stroke",x.hit?"#B35438":on?"#192F3A":"#AEB7B2");l.setAttribute("stroke-width",on?3:1.5);l.setAttribute("vector-effect","non-scaling-stroke");return l}));
+  $("lines").setAttribute("viewBox",`0 0 76 ${ht}`);$("lines").style.height=ht+"px";
+  for(const[i,pin,k]of[["left",pa,"a"],["right",pb,"b"]])pin.forEach((x,j)=>{const e=row(x,x[k],"");if(!j)e.style.marginTop="20px";$(i).append(e)});
+  const s=D.all[t?1:0];$("honest").textContent=`These players were selected to show different cases. Across all ${D.nhits} held-out games that reached a Top-100, adding aspect here moves ${s.up} up and ${s.down} down, and the number in the Top 10 goes from ${s.top_before} to ${s.top_after}. The significant gain we report (NDCG@10 0.1755 to 0.1895) comes from the count-matched sampled evaluation.`;
+  why(changed)}
+function pick(id){sel=id;render()}
+function bar(v,top,col,name){const w=Math.abs(v)*50;return el("i",{title:`${name} ${sg(v)}`,style:`top:${top}px;width:${w}%;${v<0?"right":"left"}:50%;background:var(--${col});border-radius:${v<0?"3px 0 0 3px":"0 3px 3px 0"}`})}
+function why(changed){
+  const g=D.games[sel],x=L.find(x=>x.id===sel),p=D.players[pi],W=$("why");
+  W.replaceChildren(el("h2",{},`Why ${g.n} moved from #${x.a} to #${x.b}`));
+  if(x.a===x.b)W.firstChild.textContent=`Why ${g.n} stays at #${x.a}`;
+  W.append(el("p",{className:"mute",style:"margin:0 0 8px"},[g.g,g.d].filter(Boolean).join(". ")));
+  if(!g.s){W.append(el("p",{},"This game has no aspect profile, because no training review mentioned an aspect. The aspect score has no effect on it."));return}
+  W.append(el("p",{style:"margin:0"},`Aspect match ${sg(x.asp)}, which is ${Math.abs(x.z).toFixed(1)} SD ${x.z<0?"below":"above"} the average of the 100 candidates.`));
+  W.append(el("div",{className:"key"},el("span",{},el("i",{style:"background:var(--player)"}),"Player preference"),el("span",{},el("i",{style:"background:var(--game)"}),"Game score")));
+  W.append(el("div",{className:"asp mute"},el("span"),el("span",{style:"display:flex;justify-content:space-between"},el("span",{},"−1"),el("span",{},"0"),el("span",{},"+1")),el("span",{className:"num"},"Match")));
+  const con=A.map((a,i)=>({i,v:pref[i]*(g.s[i]??0)}));
+  con.forEach(({i,v})=>W.append(el("div",{className:"asp",title:`${cap(A[i])}: player ${sg(pref[i])}, game ${sg(g.s[i]??0)} from ${g.c?g.c[i]:0} reviews`},el("span",{},cap(A[i])),
+    el("span",{className:"tr"},bar(pref[i],1,"player","Player"),bar(g.s[i]??0,10,"game","Game")),el("span",{className:"num"},sg(v)))));
+  const top=con.filter(c=>Math.abs(c.v)>.005).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)).filter(c=>p.q[c.i]||g.q[c.i]).sort((a,b)=>!!(p.q[b.i]&&g.q[b.i])-!!(p.q[a.i]&&g.q[a.i])).slice(0,2);
+  W.append(el("h3",{},"Review quotes behind the score"));
+  if(!top.length)W.append(el("p",{className:"mute"},"No English quote available for this game."));
+  top.forEach(({i,v})=>{const a=p.q[i]?.[0],b=g.q[i]?.[0];W.append(el("b",{},`${cap(A[i])} ${sg(v)}`));const d=el("div",{className:"ev"});
+    d.append(el("b",{className:"p"},"Player"),el("blockquote",{},a?`“${a[0]}” `:"No English quote available.",a?el("span",{className:"mute"},`on ${a[2]}`):""));
+    d.append(el("b",{className:"q"},"Game"),el("blockquote",{},b?`“${b[0]}”`:"No English quote available."));W.append(d)});
+  if(changed)W.append(el("p",{className:"mute"},"Player quotes support the original profile, not your slider values."))}
+function hl(T,qs){const low=T.toLowerCase(),sp=[];let lost=0;
+  for(const[k,e]of qs){const q=e.trim();if(!q)continue;const s=low.indexOf(q.toLowerCase());s<0?lost++:sp.push([s,s+q.length,k])}
+  const cut=[...new Set([0,T.length,...sp.flatMap(s=>s.slice(0,2))])].sort((a,b)=>a-b);
+  return{lost,nodes:cut.slice(1).map((b,j)=>{const a=cut[j],k=sp.filter(s=>s[0]<=a&&s[1]>=b).map(s=>cap(A[s[2]]));return k.length?el("mark",{title:k.join(", ")},T.slice(a,b)):T.slice(a,b)})}}
+const lostNote=n=>n?` ${n} quote${n>1?"s are":" is"} not word for word in the review.`:"";
+const API="http://127.0.0.1:8010",EX=["Great story, but combat is too easy.","Great story, and I like the easy combat."];const LOCAL=location.protocol==="file:",HOW=LOCAL?"Run start_live.bat, then check again.":"This tab works only on the presenters' laptop while their model is running. The other tabs work for everyone.";let busy=false;
+async function call(path,opt,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(API+path,{...opt,signal:c.signal});if(!r.ok)throw Error("HTTP "+r.status);return await r.json()}finally{clearTimeout(t)}}
+async function check(){const C=$("conn");C.dataset.on=1;C.textContent="Checking the connection…";
+  try{await call("/v1/models",{},5000);C.textContent="● Connected to Qwen3-8B"}catch{C.textContent="○ Not connected. "+HOW}}
+function initLive(){$("lf1").textContent=D.f1["Qwen3-8B"].toFixed(3);$("recheck").onclick=check;$("go").onclick=extract;
+  [1,2].forEach(i=>$("ex"+i).onclick=()=>{$("ltext").value=EX[i-1];$("lgame").value=""});
+  $("ltext").onkeydown=e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))extract()}}
+async function extract(){
+  const T=$("ltext").value.replace(/\s+/g," ").trim(),O=$("lout"),head=el("h2",{},"Extracted aspects");if(busy)return;
+  if(T.length<10){O.replaceChildren(head,el("p",{},"Write at least 10 characters first."));return}
+  busy=true;$("go").disabled=true;$("go").textContent="Extracting…";O.replaceChildren(head,el("p",{className:"mute"},"Waiting for the model…"));const t0=performance.now();
+  try{
+    const r=await call("/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"Qwen/Qwen3-8B",temperature:0,max_tokens:1200,
+      messages:[{role:"system",content:D.live.system},{role:"user",content:`Game: ${$("lgame").value.trim()||"Unknown"}\nReview: ${T}`}],
+      chat_template_kwargs:{enable_thinking:false},response_format:{type:"json_schema",json_schema:{name:"aspects",schema:D.live.schema}}})},30000);
+    const sec=(performance.now()-t0)/1000,seen=new Set(),f=JSON.parse(r.choices[0].message.content).aspects.filter(x=>!seen.has(x.aspect)&&seen.add(x.aspect));
+    const h=hl(T,f.map(x=>[A.indexOf(x.aspect),x.evidence]));
+    O.replaceChildren(head,el("p",{className:"txt",style:"margin-top:0"},...h.nodes));
+    if(!f.length)O.append(el("p",{},"The model found no aspect in this review."));
+    else{const S={praise:"+ praise",complaint:"− complaint",neutral:"○ neutral"},b=el("tbody");
+      f.forEach(x=>b.append(el("tr",{},el("th",{},cap(x.aspect)),el("td",{},S[x.polarity]),el("td",{className:"num"},sg(x.feature,1)),el("td",{},x.evidence?`“${x.evidence}”`:""))));
+      O.append(el("div",{className:"scroll"},el("table",{},el("thead",{},el("tr",{},...["Aspect","Player's feeling","Game score","Quote"].map(s=>el("th",{},s)))),b)),
+        el("p",{className:"mute"},"Game score runs from −1 to +1: terrible to excellent. Difficulty: easy to hard. Content: short to long."))}
+    O.append(el("p",{className:"mute"},`Answered in ${sec.toFixed(1)} s.${lostNote(h.lost)}`));$("conn").textContent="● Connected to Qwen3-8B";
+  }catch(e){O.replaceChildren(head,el("p",{},e instanceof SyntaxError?"The model's answer was cut off. Try a shorter review.":e.message.startsWith("HTTP")?`The model rejected the request (${e.message}). Try a shorter review.`:"No answer from the model."));if(!(e instanceof SyntaxError))check()}
+  finally{busy=false;$("go").disabled=false;$("go").textContent="Extract aspects"}}
+let ri=0,mi=D.models[0];
+function showRev(i){ri=i;$("rev").value=i;const e=D.ext[i],o=e.out[mi]||{},h=hl(e.text,Object.entries(o).map(([k,v])=>[k,v[1]]));
+  $("txt").replaceChildren(...h.nodes);$("evnote").textContent=`Highlighted: text quoted by ${mi}.`+lostNote(h.lost);
+  const hd=el("tr",{},el("th",{},"Aspect"),el("th",{},"Human"));
+  D.models.forEach(m=>{const b=el("button",{},m);b.setAttribute("aria-pressed",m===mi);b.onclick=()=>{mi=m;showRev(ri)};hd.append(el("th",{},b,el("div",{className:"mute",style:"font-weight:400"},`F1 ${D.f1[m].toFixed(3)}`)))});
+  const body=el("tbody");
+  A.forEach((a,k)=>{const h=e.gold[k];if(!h&&!D.models.some(m=>e.out[m][k]))return;const r=el("tr",{},el("th",{style:"font-weight:400"},cap(a)),el("td",{className:"hum"},h?GL[h]:""));
+    D.models.forEach(m=>{const v=e.out[m][k];r.append(el("td",{},v?el("span",{className:"c "+(v[0]===h?"ok":"bad"),title:v[1]},GL[v[0]]):h?el("span",{className:"miss"},"missed"):""))});body.append(r)});
+  $("tab").replaceChildren(el("thead",{},hd),body)}
+init();
+</script>
+</body>
+</html>

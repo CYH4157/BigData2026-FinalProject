@@ -6,6 +6,8 @@ Big Data Analytics Techniques and Applications · Final Project · Group 02
 
 Two-stage game recommendation on the Steam Dataset 2025: CF + semantic retrieval for candidates, then reranking with aspect-based sentiment profiles built from reviews.
 
+**Demo:** https://cyh4157.github.io/BigData2026-FinalProject/
+
 ---
 
 ## 研究問題
@@ -123,6 +125,7 @@ handoff/                    給第 4、5 項與 Demo 的交接資料（handoff/R
   eval/                     統一評估 evaluate_sampled.py 與抽樣評估資料
   annotation/               第二位標註者用的空白標註表
 deploy/                     三個 LLM 的部署步驟與腳本：qwen3-8b/、qwen3.8-27b/、kimi-k3/
+demo/                       Demo 網頁的版面與模型服務腳本（網頁本身在 gh-pages 分支）
 slides/                     結果投影片（Group02_results.pdf）與 HTML 原始檔
 absa_annotation_human_final.xlsx  最終人工標註（100 則）
 absa_annotation_human50.xlsx      先前的人工標註（50 則）
@@ -153,6 +156,7 @@ absa_annotation.xlsx              AI 標註（200 則，不是人工標註）
 | `15_annotator_agreement.py` | 標註者一致性 |
 | `16_per_game_aspect.py` | 全歷史平均 vs 逐遊戲取最高分 |
 | `17_alphafree_compare.py` | AlphaFree 和 CF／語意／Hybrid 比較 |
+| `18_build_demo.py` | 產生 Demo 網頁（單一 HTML，版面在 `demo/template.html`） |
 
 ## 大檔案 / Large files (not in git)
 
