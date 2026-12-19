@@ -78,7 +78,7 @@ stats.to_csv(d / "efficiency.csv", index=False)
 ai = load_gold(ai_path, "AI labels")
 tables = [evaluate(ai, preds, f"AI-labelled (n={len(ai)})")]
 human = load_gold(human_path, "annotate")
-for rid in (41116883, 102246933):  # Claude advised on these, so they are not independent labels
+for rid in (41116883, 102246933):  # an AI assistant advised on these, so they are not independent labels
     human.pop(rid, None)
 copied = human.keys() & ai.keys()
 if copied:  # the human sheet was drawn to share no reviews with the AI sheet

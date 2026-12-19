@@ -4,7 +4,7 @@ Usage:
   python 15_annotator_agreement.py <annotator1.xlsx> <annotator2.xlsx> [--out agreement.xlsx]
 
 Both files use the "annotate" sheet layout of absa_annotation_human50.xlsx. Only reviews marked done by both
-annotators are compared (the two reviews that Claude advised on, 41116883 and 102246933, are always left out).
+annotators are compared (the two reviews that an AI assistant advised on, 41116883 and 102246933, are always left out).
 
 Prints and writes to <out>:
   summary       Cohen's kappa per aspect (mentioned or not), overall kappa on the 4-way label
@@ -29,7 +29,7 @@ from openpyxl.styles import PatternFill
 
 from absa_schema import ASPECTS, AXIS
 
-EXCLUDE = {"41116883", "102246933"}   # advised by Claude: never part of the human labels
+EXCLUDE = {"41116883", "102246933"}   # advised by an AI assistant: never part of the human labels
 AXES = [f"{a}_axis" for a in AXIS]
 LABEL_COLS = ASPECTS + AXES
 

@@ -111,5 +111,5 @@ python evaluate_sampled.py score --val my_val.parquet --test my_test.parquet --a
 
 - 每款遊戲在資料集裡最多 100 則評論，熱門遊戲的評論集中在約 30 天內，所以**評論數不代表熱門度**。
 - 84% 的玩家只有一則評論，玩家歷史很稀疏。
-- ABSA 準確度用 50 則人工標註驗證（`reference_253/model_comparison.csv`）。另有 200 則是 AI（Claude）標註，報告要寫 "AI-labelled reference"，不能說是人工標註。
+- ABSA 準確度用 50 則人工標註驗證（`reference_253/model_comparison.csv`）。另有 200 則是 AI（LLM）標註，報告要寫 "AI-labelled reference"，不能說是人工標註。
 - 資料來源：Fountain, D. (2025). The Steam Dataset 2025 (v1.0.0). Zenodo. doi:10.5281/zenodo.17266923

@@ -1,6 +1,6 @@
 """AI-written reference labels for absa_annotation.xlsx. NOT human annotation.
 
-Written by Claude on 2026-12-03 from reading each review. Writes a separate workbook and
+Written by an LLM on 2026-12-03 from reading each review. Writes a separate workbook and
 never touches the human sheet. Report any result based on it as "AI-labelled reference".
 
 Code: S story  G gameplay  D difficulty  V graphics  A audio  C controls  N content
@@ -67,9 +67,9 @@ assert seen == set(range(200)) and ws.max_row == 201, (len(seen), ws.max_row)
 
 ws.title = "AI labels"
 note = wb.create_sheet("來源", 0)
-for line in ["這份是 AI（Claude）逐則閱讀後的標註，不是人工標註。",
+for line in ["這份是 AI（LLM）逐則閱讀後的標註，不是人工標註。",
              "報告中引用時請寫 AI-labelled reference，不可寫成 manual / human annotation。",
-             "已知偏差：標註者本身是 LLM，可能偏向 LLM 方法；game-review-reader-small 的訓練標籤也由 Claude 產生。",
+             "已知偏差：標註者本身是 LLM，可能偏向 LLM 方法；game-review-reader-small 的訓練標籤也由 LLM 產生。",
              "驗證方式：先在 absa_annotation.xlsx 獨立標完前 50 則，再和這份比較一致性。"]:
     note.append([line])
 note.column_dimensions["A"].width = 110

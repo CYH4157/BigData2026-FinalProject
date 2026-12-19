@@ -8,7 +8,7 @@ The 50 human-labelled reviews have one annotator so far. A second, independent a
 **1. 標註**：打開 `absa_annotation_blank50.xlsx`，先讀「說明」分頁，再在 `annotate` 分頁標完 50 則（約 1–2 小時）。
 
 - **一定要獨立標**：標完前不要看第一位標註者的答案（`absa_annotation_human50.xlsx`），也不要看任何模型的輸出或結果。
-- **不要問 Claude、ChatGPT 或任何 AI** 任何一則評論。問過的那則請記下來，會從人工標註裡排除。
+- **不要問任何 AI** 任何一則評論。問過的那則請記下來，會從人工標註裡排除。
 - 每則看完在 `done` 選 x，即使沒有任何面向。
 
 標完改名為 `absa_annotation_annotator2.xlsx`。

@@ -100,7 +100,7 @@ trace 練習：把 [line 44](01_prepare.py:44) 的 `VAL` 改成別的日期，�
 [metrics(), 50–55](05_compare_absa.py:50) 加總後算 precision / recall / F1。
 [evaluate(), 58–69](05_compare_absa.py:58) bootstrap：隨機重抽評論 2,000 次，取 2.5%–97.5% 當 95% CI。
 
-[81–82](05_compare_absa.py:81) 排除兩則曾問過 Claude 的評論——它們不算獨立的人工標註。
+[81–82](05_compare_absa.py:81) 排除兩則曾問過 AI 的評論——它們不算獨立的人工標註。
 
 ---
 

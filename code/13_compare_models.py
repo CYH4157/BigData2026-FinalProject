@@ -1,7 +1,7 @@
 """Compare extraction models on the same labelled reviews (prompt v1 for every LLM).
 
-Reference 1: human labels (the main test: 50 reviews, plus 50 new ones once labelled; absa_annotation_human_final.xlsx). Reference 2: AI-labelled 200 (labelled by Claude;
-none of the compared models is Claude, but those labels are stricter than the human ones).
+Reference 1: human labels (the main test: 50 reviews, plus 50 new ones once labelled; absa_annotation_human_final.xlsx). Reference 2: AI-labelled 200 (labelled by an LLM
+that is not among the compared models; those labels are stricter than the human ones).
 Each model is compared with Qwen3-8B by a paired bootstrap over reviews.
 
 Usage: python 13_compare_models.py <results_dir> <human.xlsx> <ai_labels.xlsx> [output.csv]
@@ -60,7 +60,7 @@ def metrics(c):
 
 ai = load_gold(ai_path, "AI labels")
 human = load_gold(human_path, "annotate")
-for rid in [41116883, 102246933, *ai]:   # advised by Claude, or copied from the AI sheet
+for rid in [41116883, 102246933, *ai]:   # advised by an AI assistant, or copied from the AI sheet
     human.pop(rid, None)
 
 # Reviews added to the human sheet later, run separately with the same settings: the 3 "new3" reviews,
