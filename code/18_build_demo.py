@@ -5,11 +5,17 @@ chosen on validation in 12_aspect_rerank.py. Nothing is trained or extracted her
 Players with an adult title in their Top-100 are left out (the page is shown in class), and quotes with
 profanity or in other languages are not shown. Steam IDs are replaced by "Player NN"; demo/player_map.csv keeps the mapping.
 
+The example buttons of the live tab fall back to demo/live_examples.json, real answers saved from the demo model.
+
 Usage: python code/18_build_demo.py   (from the project folder)
+       python code/18_build_demo.py --save-examples   (ask the running demo model again for the saved answers, then build)
 """
 import importlib
 import json
 import re
+import sys
+import time
+import urllib.request
 from pathlib import Path
 
 import numpy as np
@@ -20,10 +26,24 @@ from absa_schema import ASPECTS
 llm = importlib.import_module("03_absa_llm")     # the live tab sends the same prompt and schema as the full extraction
 ROOT = Path(__file__).resolve().parent.parent
 H, A, OUT = ROOT / "handoff", ROOT / "results/absa", ROOT / "demo"
+EXAMPLES = {"a": "Great story, but combat is too easy.", "b": "Great story, and I like the easy combat.",
+            "zh": "劇情很棒，音樂也好聽，但是優化很差，常常閃退，價格也偏貴。"}
 K, FEATURED_GAME, N_NOHIT = 3, 3073900, 20     # the page opens on the player whose held-out game is SLACKJAW
 MODES = {"base": (0, 0, 0), "base_aspect": (0, 0, .5), "text": (1.5, .3, 0), "text_aspect": (1.5, .5, .5)}  # review, cross, aspect
 ADULT = r"hentai|\bsex|nsfw|nudity|erotic|\bnude|adult content|boner|waifu|lewd|futa|porn|uncensored|18\+|succub|strip|bdsm|fetish|nukitashi|ecchi|\byuri|f\*|色|エロ"
 RUDE = r"fuck|shit|bitch|\bass\b|asshole|cunt|dick|cock|penis|porn|sex|rape|nigg|fag|retard|whore|slut|boob|tits|\bcum\b|bastard|\bnazi|hitler|suck|\bdamn|\bhell\b|crap|piss|suicid|kill yourself|autis|gay|操|妈的|傻逼|垃圾|блять|хуй|сук|mierda|puta|merda|caralho|porra"
+
+if "--save-examples" in sys.argv:
+    saved = {}
+    for k, text in EXAMPLES.items():        # same request as the live tab
+        body = {"model": "Qwen/Qwen3-8B", "temperature": 0, "max_tokens": 1200,
+                "messages": [{"role": "system", "content": llm.PROMPTS["v1"]}, {"role": "user", "content": f"Game: Unknown\nReview: {text}"}],
+                "chat_template_kwargs": {"enable_thinking": False},
+                "response_format": {"type": "json_schema", "json_schema": {"name": "aspects", "schema": llm.SCHEMA}}}
+        req = urllib.request.Request("http://127.0.0.1:8010/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
+        r = json.load(urllib.request.urlopen(req, timeout=60))
+        saved[k] = {"text": text, "date": time.strftime("%Y-%m-%d"), "aspects": json.loads(r["choices"][0]["message"]["content"])["aspects"]}
+    (OUT / "live_examples.json").write_text(json.dumps(saved, ensure_ascii=False, indent=1), encoding="utf-8")
 
 c = pd.read_parquet(H / "recommendation/candidates_test_scored.parquet")
 game = pd.read_parquet(H / "absa/profile_game_full.parquet")
@@ -167,7 +187,8 @@ allhits = {k: {"up": int((rel["r_" + b] < rel["r_" + a]).sum()), "down": int((re
            for k, a, b in (("0", "base", "base_aspect"), ("1", "text", "text_aspect"))}
 data = {"all": allhits, "nhits": len(rel), "aspects": ASPECTS, "weights": {m: w for m, w in MODES.items()}, "games": games, "players": players,
         "ext": ext, "models": [m for m, _ in MODELS], "f1": f1,
-        "live": {"system": llm.PROMPTS["v1"], "schema": llm.SCHEMA}}
+        "live": {"system": llm.PROMPTS["v1"], "schema": llm.SCHEMA,
+                 "saved": json.loads((OUT / "live_examples.json").read_text(encoding="utf-8"))}}
 blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
 page = (OUT / "template.html").read_text(encoding="utf-8")
 assert page.count("/*DATA*/null") == 1

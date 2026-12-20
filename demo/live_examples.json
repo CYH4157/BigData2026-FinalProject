@@ -1,0 +1,68 @@
+{
+ "a": {
+  "text": "Great story, but combat is too easy.",
+  "date": "2026-12-20",
+  "aspects": [
+   {
+    "aspect": "story",
+    "evidence": "Great story",
+    "polarity": "praise",
+    "feature": 0.5
+   },
+   {
+    "aspect": "difficulty",
+    "evidence": "combat is too easy",
+    "polarity": "complaint",
+    "feature": -0.5
+   }
+  ]
+ },
+ "b": {
+  "text": "Great story, and I like the easy combat.",
+  "date": "2026-12-20",
+  "aspects": [
+   {
+    "aspect": "story",
+    "evidence": "Great story",
+    "polarity": "praise",
+    "feature": 0.5
+   },
+   {
+    "aspect": "difficulty",
+    "evidence": "easy combat",
+    "polarity": "praise",
+    "feature": -0.5
+   }
+  ]
+ },
+ "zh": {
+  "text": "劇情很棒，音樂也好聽，但是優化很差，常常閃退，價格也偏貴。",
+  "date": "2026-12-20",
+  "aspects": [
+   {
+    "aspect": "story",
+    "evidence": "劇情很棒",
+    "polarity": "praise",
+    "feature": 1
+   },
+   {
+    "aspect": "audio",
+    "evidence": "音樂也好聽",
+    "polarity": "praise",
+    "feature": 1
+   },
+   {
+    "aspect": "performance",
+    "evidence": "優化很差，常常閃退",
+    "polarity": "complaint",
+    "feature": -1
+   },
+   {
+    "aspect": "price",
+    "evidence": "價格也偏貴",
+    "polarity": "complaint",
+    "feature": -1
+   }
+  ]
+ }
+}

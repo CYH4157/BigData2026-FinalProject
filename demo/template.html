@@ -138,7 +138,9 @@ thead button[aria-pressed=true]{border-color:var(--game)}
     <input id="lgame" autocomplete="off" placeholder="Optional">
     <label for="ltext">Review</label>
     <textarea id="ltext" maxlength="4000" placeholder="Type or paste a review"></textarea>
-    <div class="nav2"><button class="btn go" id="go">Extract aspects</button><button class="btn" id="ex1">Example A</button><button class="btn" id="ex2">Example B</button></div>
+    <div class="nav2"><button class="btn go" id="go">Extract aspects</button></div>
+    <p style="margin:18px 0 0"><b>One-click examples</b></p>
+    <div class="nav2" id="exs"><button class="btn" data-ex="a b">Compare A and B</button><button class="btn" data-ex="a">Example A</button><button class="btn" data-ex="b">Example B</button><button class="btn" data-ex="zh">Chinese</button></div>
     <p class="mute">Qwen3-8B with the same prompt and output format as the full extraction of 690,796 reviews. Its F1 on the human labels is <span id="lf1"></span>, so it makes mistakes.</p>
   </div>
   <div id="lout" aria-live="polite"><h2>Extracted aspects</h2><p class="mute">Results appear here.</p></div>
@@ -224,31 +226,37 @@ function hl(T,qs){const low=T.toLowerCase(),sp=[];let lost=0;
   const cut=[...new Set([0,T.length,...sp.flatMap(s=>s.slice(0,2))])].sort((a,b)=>a-b);
   return{lost,nodes:cut.slice(1).map((b,j)=>{const a=cut[j],k=sp.filter(s=>s[0]<=a&&s[1]>=b).map(s=>cap(A[s[2]]));return k.length?el("mark",{title:k.join(", ")},T.slice(a,b)):T.slice(a,b)})}}
 const lostNote=n=>n?` ${n} quote${n>1?"s are":" is"} not word for word in the review.`:"";
-const API="http://127.0.0.1:8010",EX=["Great story, but combat is too easy.","Great story, and I like the easy combat."];const LOCAL=location.protocol==="file:",HOW=LOCAL?"Run start_live.bat, then check again.":"This tab works only on the presenters' laptop while their model is running. The other tabs work for everyone.";let busy=false;
+const API="http://127.0.0.1:8010",EX=D.live.saved;const LOCAL=location.protocol==="file:",HOW=LOCAL?"Run start_live.bat, then check again.":"This tab works only on the presenters' laptop while their model is running. The other tabs work for everyone.";let busy=false,up=false;
 async function call(path,opt,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(API+path,{...opt,signal:c.signal});if(!r.ok)throw Error("HTTP "+r.status);return await r.json()}finally{clearTimeout(t)}}
 async function check(){const C=$("conn");C.dataset.on=1;C.textContent="Checking the connection…";
-  try{await call("/v1/models",{},5000);C.textContent="● Connected to Qwen3-8B"}catch{C.textContent="○ Not connected. "+HOW}}
-function initLive(){$("lf1").textContent=D.f1["Qwen3-8B"].toFixed(3);$("recheck").onclick=check;$("go").onclick=extract;
-  [1,2].forEach(i=>$("ex"+i).onclick=()=>{$("ltext").value=EX[i-1];$("lgame").value=""});
+  try{await call("/v1/models",{},5000);up=true;C.textContent="● Connected to Qwen3-8B"}catch{up=false;C.textContent="○ Not connected. The examples show saved answers. "+HOW}}
+function initLive(){$("lf1").textContent=D.f1["Qwen3-8B"].toFixed(3);$("recheck").onclick=check;$("go").onclick=()=>extract();
+  document.querySelectorAll("#exs button").forEach(b=>b.onclick=()=>{if(busy)return;const k=b.dataset.ex.split(" ");$("ltext").value=k.map(i=>EX[i].text).join("\n");$("lgame").value="";extract(k)});
   $("ltext").onkeydown=e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))extract()}}
-async function extract(){
-  const T=$("ltext").value.replace(/\s+/g," ").trim(),O=$("lout"),head=el("h2",{},"Extracted aspects");if(busy)return;
-  if(T.length<10){O.replaceChildren(head,el("p",{},"Write at least 10 characters first."));return}
+async function ask(T,ms){
+  const r=await call("/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"Qwen/Qwen3-8B",temperature:0,max_tokens:1200,
+    messages:[{role:"system",content:D.live.system},{role:"user",content:`Game: ${$("lgame").value.trim()||"Unknown"}\nReview: ${T}`}],
+    chat_template_kwargs:{enable_thinking:false},response_format:{type:"json_schema",json_schema:{name:"aspects",schema:D.live.schema}}})},ms);
+  return JSON.parse(r.choices[0].message.content).aspects}
+function result(T,list){
+  const seen=new Set(),f=list.filter(x=>!seen.has(x.aspect)&&seen.add(x.aspect)),h=hl(T,f.map(x=>[A.indexOf(x.aspect),x.evidence])),R=el("div",{style:"margin-bottom:22px"},el("p",{className:"txt",style:"margin-top:0"},...h.nodes));
+  if(!f.length)R.append(el("p",{},"The model found no aspect in this review."));
+  else{const S={praise:"+ praise",complaint:"− complaint",neutral:"○ neutral"},b=el("tbody");
+    f.forEach(x=>b.append(el("tr",{},el("th",{},cap(x.aspect)),el("td",{},S[x.polarity]),el("td",{className:"num"},sg(x.feature,1)),el("td",{},x.evidence?`“${x.evidence}”`:""))));
+    R.append(el("div",{className:"scroll"},el("table",{},el("thead",{},el("tr",{},...["Aspect","Player's feeling","Game score","Quote"].map(s=>el("th",{},s)))),b)))}
+  if(h.lost)R.append(el("p",{className:"mute"},lostNote(h.lost).trim()));
+  return R}
+async function extract(keys){
+  const texts=keys?keys.map(k=>EX[k].text):[$("ltext").value.replace(/\s+/g," ").trim()],O=$("lout"),head=el("h2",{},"Extracted aspects");if(busy)return;
+  if(texts[0].length<10){O.replaceChildren(head,el("p",{},"Write at least 10 characters first."));return}
+  const show=(lists,foot)=>O.replaceChildren(head,...texts.map((T,i)=>result(T,lists[i])),el("p",{className:"mute"},"Game score runs from −1 to +1: terrible to excellent. Difficulty: easy to hard. Content: short to long."),el("p",{className:"mute"},foot));
+  const saved=()=>show(keys.map(k=>EX[k].aspects),`Saved answer from Qwen3-8B (${EX[keys[0]].date}), not a live run.`);
+  if(keys&&!up){saved();return}
   busy=true;$("go").disabled=true;$("go").textContent="Extracting…";O.replaceChildren(head,el("p",{className:"mute"},"Waiting for the model…"));const t0=performance.now();
   try{
-    const r=await call("/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"Qwen/Qwen3-8B",temperature:0,max_tokens:1200,
-      messages:[{role:"system",content:D.live.system},{role:"user",content:`Game: ${$("lgame").value.trim()||"Unknown"}\nReview: ${T}`}],
-      chat_template_kwargs:{enable_thinking:false},response_format:{type:"json_schema",json_schema:{name:"aspects",schema:D.live.schema}}})},30000);
-    const sec=(performance.now()-t0)/1000,seen=new Set(),f=JSON.parse(r.choices[0].message.content).aspects.filter(x=>!seen.has(x.aspect)&&seen.add(x.aspect));
-    const h=hl(T,f.map(x=>[A.indexOf(x.aspect),x.evidence]));
-    O.replaceChildren(head,el("p",{className:"txt",style:"margin-top:0"},...h.nodes));
-    if(!f.length)O.append(el("p",{},"The model found no aspect in this review."));
-    else{const S={praise:"+ praise",complaint:"− complaint",neutral:"○ neutral"},b=el("tbody");
-      f.forEach(x=>b.append(el("tr",{},el("th",{},cap(x.aspect)),el("td",{},S[x.polarity]),el("td",{className:"num"},sg(x.feature,1)),el("td",{},x.evidence?`“${x.evidence}”`:""))));
-      O.append(el("div",{className:"scroll"},el("table",{},el("thead",{},el("tr",{},...["Aspect","Player's feeling","Game score","Quote"].map(s=>el("th",{},s)))),b)),
-        el("p",{className:"mute"},"Game score runs from −1 to +1: terrible to excellent. Difficulty: easy to hard. Content: short to long."))}
-    O.append(el("p",{className:"mute"},`Answered in ${sec.toFixed(1)} s.${lostNote(h.lost)}`));$("conn").textContent="● Connected to Qwen3-8B";
-  }catch(e){O.replaceChildren(head,el("p",{},e instanceof SyntaxError?"The model's answer was cut off. Try a shorter review.":e.message.startsWith("HTTP")?`The model rejected the request (${e.message}). Try a shorter review.`:"No answer from the model."));if(!(e instanceof SyntaxError))check()}
+    const lists=await Promise.all(texts.map(T=>ask(T,keys?6000:30000)));
+    show(lists,`Answered live in ${((performance.now()-t0)/1000).toFixed(1)} s.`);up=true;$("conn").textContent="● Connected to Qwen3-8B";
+  }catch(e){if(keys)saved();else O.replaceChildren(head,el("p",{},e instanceof SyntaxError?"The model's answer was cut off. Try a shorter review.":e.message.startsWith("HTTP")?`The model rejected the request (${e.message}). Try a shorter review.`:"No answer from the model."));if(!(e instanceof SyntaxError))check()}
   finally{busy=false;$("go").disabled=false;$("go").textContent="Extract aspects"}}
 let ri=0,mi=D.models[0];
 function showRev(i){ri=i;$("rev").value=i;const e=D.ext[i],o=e.out[mi]||{},h=hl(e.text,Object.entries(o).map(([k,v])=>[k,v[1]]));
