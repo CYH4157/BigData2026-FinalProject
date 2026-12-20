@@ -23,6 +23,7 @@ main{padding:16px 24px 28px;max-width:1560px;margin:auto}
 .mute{color:var(--mute);font-size:13px}
 #rec{display:grid;grid-template-columns:270px minmax(0,1fr) minmax(340px,400px);gap:28px}
 select{width:100%;padding:8px;background:var(--card);border:1px solid var(--mute);border-radius:4px}
+#rec .intro{grid-column:1/-1;margin:0 0 -14px}#ext .intro,#live .intro{grid-column:1/-1;margin:0 0 -18px}
 .sl{display:grid;grid-template-columns:86px 1fr 42px;align-items:center;gap:8px;height:29px}
 .sl input{width:100%;accent-color:var(--player);margin:0}
 .num{font-variant-numeric:tabular-nums;text-align:right}
@@ -31,12 +32,24 @@ select{width:100%;padding:8px;background:var(--card);border:1px solid var(--mute
 .sw{display:inline-flex;align-items:center;gap:8px;cursor:pointer}
 .sw input{width:18px;height:18px;accent-color:var(--ink)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
-.held{margin:10px 0 12px;padding:10px 14px;background:var(--tint);border-radius:4px}
-.held b.n{font-size:22px;font-variant-numeric:tabular-nums}
+.held{margin:0 0 14px;padding:10px 14px;background:var(--tint);border-radius:4px}
+.held .row{display:flex;align-items:center;justify-content:space-between;gap:20px}.held .row+.row{margin-top:8px}
+.held b.n{font-size:38px;line-height:1.1;white-space:nowrap;color:var(--game);font-variant-numeric:tabular-nums}
+.held .heldlink{font-size:18px}
+#facts{margin:0;padding-left:18px}#facts li{margin-bottom:3px}
+.more{margin-top:8px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:4px;padding:12px 14px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:18px}
+.card .who{font-size:13px;font-weight:700;margin:8px 0 0}.card .p{color:var(--player)}.card .q{color:var(--game)}
+.card blockquote{font-size:16px}
+.say{margin:0 0 10px;font-size:14px;line-height:1.5}
+.intro{margin:0 0 14px;font-size:16px}
+.no{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--ink);color:#fff;font-size:14px;font-weight:700;margin-right:8px}
+.lead{font-size:18px;line-height:1.4;margin:0 0 14px}
 .heldlink{border:0;background:none;padding:0;font-weight:700;text-decoration:underline;text-align:left}
 .bump{display:grid;grid-template-columns:minmax(0,1fr) 76px minmax(0,1fr)}
-.bump h2{height:24px;font-size:15px;margin:0 0 6px}
-.bump svg{width:76px;height:480px;display:block;margin-top:30px}
+.bump h3{height:22px;margin:0}.bump p{height:22px;margin:0 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bump svg{width:76px;display:block;margin-top:50px}
 .g{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;height:44px;margin-bottom:4px;padding:0 10px;text-align:left;border:1px solid var(--rule);border-radius:4px;background:var(--card)}
 .g:hover{border-color:var(--ink)}
 .g[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
@@ -88,35 +101,40 @@ thead button[aria-pressed=true]{border-color:var(--game)}
 </header>
 <main>
 <section id="rec" role="tabpanel" aria-labelledby="t-rec">
+  <p class="intro">How recommendations change once the system understands a player's reviews. Follow 1 to 4.</p>
   <div>
-    <h2><label for="player">Test player</label></h2>
+    <h2><span class="no">1</span><label for="player">Player</label></h2>
+    <p class="say">A real Steam player: the games they liked, and what their reviews show they care about.</p>
     <select id="player"></select>
-    <p id="facts" class="mute"></p>
-    <h2>What this player cares about</h2>
-    <div id="sliders"></div>
-    <button id="reset" class="btn" style="margin-top:8px">Reset to profile</button>
-    <p class="mute">Profile from the player's training reviews. Difficulty: − easy, + hard. Content: − short, + long.</p>
+    <h3>Games this player liked</h3>
+    <ul id="facts"></ul>
+    <h3>What this player cares about most</h3>
+    <div id="topsl"></div>
+    <details class="more"><summary>Show the other 8 aspects</summary><div id="sliders"></div>
+      <p class="mute">Read from this player's reviews. Difficulty: − easy, + hard. Content: − short, + long.</p></details>
+    <button id="reset" class="btn" style="margin-top:8px">Reset</button>
   </div>
   <div>
-    <div class="top">
-      <h2 style="margin:0">Top 10 from this player's 100 candidates</h2>
-      <label class="sw"><input type="checkbox" id="text"> Use review embedding + cross-encoder</label>
-    </div>
+    <h2><span class="no">2</span>The right answer</h2>
+    <p class="say">The system never saw this choice. The closer to #1, the better the recommendation.</p>
     <div id="held" class="held" aria-live="polite"></div>
+    <h2><span class="no">3</span>Two rankings of the same 100 games</h2>
     <div class="bump">
-      <div><h2>Without aspect</h2><div id="left"></div></div>
-      <svg id="lines" viewBox="0 0 76 480" preserveAspectRatio="none" aria-hidden="true"></svg>
-      <div><h2>With aspect</h2><div id="right"></div></div>
+      <div><h3>Before</h3><p class="say" id="lsub"></p><div id="left"></div></div>
+      <svg id="lines" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div><h3>After</h3><p class="say">Also uses what they care about</p><div id="right"></div></div>
     </div>
     <details>
-      <summary>How to read this page</summary>
-      <p>Candidates are the real Hybrid Top-100 (0.2 CF + 0.8 semantic) retrieved from 86,360 games. Weights were chosen on validation, separately with and without aspect, so with the text signals on the cross-encoder weight also differs (0.3 without aspect, 0.5 with). Moving a slider replaces the player's profile value and reranks the right-hand list.</p>
+      <summary>Details</summary>
+      <p><label class="sw"><input type="checkbox" id="text"> Start from a stronger baseline (adds review embedding and cross-encoder to both lists)</label></p>
+      <p>Both lists rank the same 100 candidates, the real Hybrid Top-100 (0.2 CF + 0.8 semantic) retrieved from 86,360 games. Weights were chosen on validation, separately with and without aspect, so with the stronger baseline the cross-encoder weight also differs (0.3 before, 0.5 after). Moving a slider replaces the player's value and reranks the right-hand list.</p>
       <p id="honest"></p>
     </details>
   </div>
   <div id="why" aria-live="polite"></div>
 </section>
 <section id="ext" role="tabpanel" aria-labelledby="t-ext" hidden>
+  <p class="intro">What six methods find in the same review, compared with human labels.</p>
   <div>
     <h2><label for="rev">Labelled review</label></h2>
     <select id="rev"></select>
@@ -132,6 +150,7 @@ thead button[aria-pressed=true]{border-color:var(--game)}
   </div>
 </section>
 <section id="live" role="tabpanel" aria-labelledby="t-live" hidden>
+  <p class="intro">What the AI reads from a review. Click an example to see the result. Player's feeling: did they like it? Game score: what the game is like.</p>
   <div>
     <div class="st"><span id="conn" role="status"></span><button class="btn" id="recheck">Check connection</button></div>
     <label for="lgame">Game</label>
@@ -151,7 +170,8 @@ const D={"all":{"0":{"up":51,"down":63,"top_before":31,"top_after":31},"1":{"up"
 const $=i=>document.getElementById(i),A=D.aspects,GL={"+":"+","-":"−","0":"○"};
 const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p))a in e&&a!=="style"?e[a]=v:e.setAttribute(a,v);e.append(...k);return e};
 const cap=s=>s[0].toUpperCase()+s.slice(1),sg=(v,d=2)=>(v<-.5*10**-d?"−":v>=.5*10**-d?"+":"")+Math.abs(v).toFixed(d);
-let pi=0,pref=[],sel=null,L=[];
+const TOP=5,FIRST=D.players.findIndex(p=>p.c.some(c=>c[4]&&D.games[c[0]].n.includes("Five Nights at Freddy")));     // rows shown per list; the page opens on the case in the talk
+let pi=0,pref=[],sel=null,L=[],SL=[],numOpen=false;
 function ranks(cs,pf,w){
   const asp=cs.map(c=>{const s=D.games[c[0]].s;return s?s.reduce((t,v,i)=>t+(v??0)*(pf[i]??0),0):null});
   const ok=asp.filter(v=>v!==null),m=ok.reduce((a,b)=>a+b,0)/(ok.length||1),sd=Math.sqrt(ok.reduce((a,b)=>a+(b-m)**2,0)/(ok.length||1));
@@ -166,34 +186,37 @@ function init(){
     o.append(el("option",{value:i},`Player ${String(i+1).padStart(2,"0")}`+(h?` · ${D.games[h[0]].n}`:"")))});if(o.children.length)$("player").append(o)}
   A.forEach((a,i)=>{const r=el("input",{type:"range",min:-1,max:1,step:.05,id:"s"+i});
     r.oninput=()=>{pref[i]=+r.value;$("v"+i).textContent=sg(pref[i]);render()};
-    $("sliders").append(el("div",{className:"sl"},el("label",{htmlFor:"s"+i},cap(a)),r,el("span",{className:"num mute",id:"v"+i})))});
+    $("sliders").append(SL[i]=el("div",{className:"sl",id:"r"+i},el("label",{htmlFor:"s"+i},cap(a)),r,el("span",{className:"num mute",id:"v"+i})))});
   $("player").onchange=e=>load(+e.target.value);$("reset").onclick=()=>load(pi);$("text").onchange=()=>{render()};
   const tabs=["rec","ext","live"];for(const t of tabs)$("t-"+t).onclick=()=>{tabs.forEach(k=>{$(k).hidden=k!==t;$("t-"+k).setAttribute("aria-selected",k===t)});if(t==="live"&&LOCAL)check();else if(t==="live"&&!$("conn").dataset.on)$("conn").textContent="Not checked yet. "+HOW};
   initLive();
   D.ext.forEach((e,i)=>$("rev").append(el("option",{value:i},`${e.game} (${e.rec?"Recommended":"Not Recommended"})`)));
   $("rev").onchange=e=>showRev(+e.target.value);$("prev").onclick=()=>showRev((ri+D.ext.length-1)%D.ext.length);$("next").onclick=()=>showRev((ri+1)%D.ext.length);
-  load(0);showRev(0)}
+  load(Math.max(FIRST,0));showRev(0)}
 function load(i){
   pi=i;const p=D.players[i];pref=p.pref.map(v=>v??0);$("player").value=i;
   pref.forEach((v,k)=>{$("s"+k).value=v;$("v"+k).textContent=sg(v)});
-  $("facts").textContent=`${p.reviews} training reviews, ${p.liked} recommended. Recently liked: ${p.recent.join(", ")}.`;
+  const order=A.map((_,k)=>k).sort((a,b)=>Math.abs(pref[b])-Math.abs(pref[a])||a-b);$("topsl").replaceChildren();$("sliders").replaceChildren();
+  order.forEach((k,n)=>$(n<3?"topsl":"sliders").append(SL[k]));
+  $("facts").replaceChildren(...p.recent.slice(0,3).map(n=>el("li",{},n)));if(p.liked>3)$("facts").append(el("li",{className:"mute"},`and ${p.liked-3} more`));
   const h=p.c.find(c=>c[4]);sel=h?h[0]:null;render()}
 function render(){
   const p=D.players[pi],t=$("text").checked,w=D.weights[t?"text_aspect":"base_aspect"],b=ranks(p.c,pref,[w[0],t?D.weights.text[1]:0,0]),f=ranks(p.c,pref,w);
   L=p.c.map((c,i)=>({id:c[0],hit:c[4],a:b.r[i],b:f.r[i],asp:f.asp[i],z:f.z[i]}));
   const changed=pref.some((v,i)=>Math.abs(v-(p.pref[i]??0))>.026);$("reset").disabled=!changed;
   if(sel===null)sel=L.find(x=>x.b===1).id;
-  const pa=L.filter(x=>x.hit&&x.a>10).sort((x,y)=>x.a-y.a),pb=L.filter(x=>x.hit&&x.b>10).sort((x,y)=>x.b-y.b),np=Math.max(pa.length,pb.length),ht=480+(np?16+np*48:0);
+  const pa=L.filter(x=>x.hit&&x.a>TOP).sort((x,y)=>x.a-y.a),pb=L.filter(x=>x.hit&&x.b>TOP).sort((x,y)=>x.b-y.b),np=Math.max(pa.length,pb.length),ht=TOP*48+(np?16+np*48:0);
   const H=$("held");H.replaceChildren();const hs=L.filter(x=>x.hit);
   if(!hs.length)H.append("None of the games this player recommended later are among the 100 candidates.");
+  $("lsub").textContent=t?"Similar players and games, plus text models":"Similar players and games only";
   hs.forEach(x=>{const k=el("button",{className:"heldlink"},D.games[x.id].n);k.onclick=()=>pick(x.id);
-    H.append(el("div",{},"Recommended later by this player: ",k," ",el("b",{className:"n"},`#${x.a} → #${x.b}`),changed?" with your slider values":""))});
+    H.append(el("div",{className:"row"},el("div",{},el("div",{},"The game this player really recommended later"+(changed?" (with your slider values)":"")),k),el("b",{className:"n"},`#${x.a} → #${x.b}`)))});
   const row=(x,r,o)=>{const e=el("button",{className:"g"+(x.hit?" hit":""),title:D.games[x.id].n},el("span",{className:"num"},r),el("span",{className:"t"},D.games[x.id].n),el("span",{className:"mv"},o));
     e.setAttribute("aria-pressed",x.id===sel);e.onclick=()=>pick(x.id);return e};
-  $("left").replaceChildren(...L.filter(x=>x.a<=10).sort((x,y)=>x.a-y.a).map(x=>row(x,x.a,x.b>10?`to #${x.b}`:"")));
-  $("right").replaceChildren(...L.filter(x=>x.b<=10).sort((x,y)=>x.b-y.b).map(x=>row(x,x.b,x.a>10?`from #${x.a}`:x.a===x.b?"":x.a>x.b?`▲ ${x.a-x.b}`:`▼ ${x.b-x.a}`)));
-  const y=(r,x,pin)=>r<=10?(r-1)*48+22:x.hit?496+pin.indexOf(x)*48+22:480,NS="http://www.w3.org/2000/svg";
-  $("lines").replaceChildren(...L.filter(x=>x.hit||x.a<=10||x.b<=10).sort((x,y)=>(x.id===sel)-(y.id===sel)).map(x=>{const l=document.createElementNS(NS,"path"),on=x.hit||x.id===sel,
+  $("left").replaceChildren(...L.filter(x=>x.a<=TOP).sort((x,y)=>x.a-y.a).map(x=>row(x,x.a,x.b>TOP?`to #${x.b}`:"")));
+  $("right").replaceChildren(...L.filter(x=>x.b<=TOP).sort((x,y)=>x.b-y.b).map(x=>row(x,x.b,x.a>TOP?`from #${x.a}`:x.a===x.b?"":x.a>x.b?`▲ ${x.a-x.b}`:`▼ ${x.b-x.a}`)));
+  const y=(r,x,pin)=>r<=TOP?(r-1)*48+22:x.hit?TOP*48+16+pin.indexOf(x)*48+22:TOP*48,NS="http://www.w3.org/2000/svg";
+  $("lines").replaceChildren(...L.filter(x=>x.hit||x.a<=TOP||x.b<=TOP).sort((x,y)=>(x.id===sel)-(y.id===sel)).map(x=>{const l=document.createElementNS(NS,"path"),on=x.hit||x.id===sel,
     y1=y(x.a,x,pa),y2=y(x.b,x,pb);l.setAttribute("d",`M2 ${y1}C38 ${y1} 38 ${y2} 74 ${y2}`);l.setAttribute("fill","none");
     l.setAttribute("stroke",x.hit?"#B35438":on?"#192F3A":"#AEB7B2");l.setAttribute("stroke-width",on?3:1.5);l.setAttribute("vector-effect","non-scaling-stroke");return l}));
   $("lines").setAttribute("viewBox",`0 0 76 ${ht}`);$("lines").style.height=ht+"px";
@@ -203,30 +226,34 @@ function render(){
 function pick(id){sel=id;render()}
 function bar(v,top,col,name){const w=Math.abs(v)*50;return el("i",{title:`${name} ${sg(v)}`,style:`top:${top}px;width:${w}%;${v<0?"right":"left"}:50%;background:var(--${col});border-radius:${v<0?"3px 0 0 3px":"0 3px 3px 0"}`})}
 function why(changed){
-  const g=D.games[sel],x=L.find(x=>x.id===sel),p=D.players[pi],W=$("why");
-  W.replaceChildren(el("h2",{},`Why ${g.n} moved from #${x.a} to #${x.b}`));
-  if(x.a===x.b)W.firstChild.textContent=`Why ${g.n} stays at #${x.a}`;
-  W.append(el("p",{className:"mute",style:"margin:0 0 8px"},[g.g,g.d].filter(Boolean).join(". ")));
-  if(!g.s){W.append(el("p",{},"This game has no aspect profile, because no training review mentioned an aspect. The aspect score has no effect on it."));return}
-  W.append(el("p",{style:"margin:0"},`Aspect match ${sg(x.asp)}, which is ${Math.abs(x.z).toFixed(1)} SD ${x.z<0?"below":"above"} the average of the 100 candidates.`));
-  W.append(el("div",{className:"key"},el("span",{},el("i",{style:"background:var(--player)"}),"Player preference"),el("span",{},el("i",{style:"background:var(--game)"}),"Game score")));
-  W.append(el("div",{className:"asp mute"},el("span"),el("span",{style:"display:flex;justify-content:space-between"},el("span",{},"−1"),el("span",{},"0"),el("span",{},"+1")),el("span",{className:"num"},"Match")));
-  const con=A.map((a,i)=>({i,v:pref[i]*(g.s[i]??0)}));
-  con.forEach(({i,v})=>W.append(el("div",{className:"asp",title:`${cap(A[i])}: player ${sg(pref[i])}, game ${sg(g.s[i]??0)} from ${g.c?g.c[i]:0} reviews`},el("span",{},cap(A[i])),
+  const g=D.games[sel],x=L.find(x=>x.id===sel),p=D.players[pi],W=$("why"),up=x.b<x.a,same=x.a===x.b;
+  W.replaceChildren(el("h2",{},el("span",{className:"no"},"4"),same?"Why did it stay?":up?"Why did it move up?":"Why did it move down?"),
+    el("p",{className:"say"},"Blue: what this player wrote before. Red: what others say about this game. When both praise the same thing, it is a better match. Click any game to see its reason."),el("p",{style:"margin:0 0 6px"},`${g.n}, #${x.a} → #${x.b}`));
+  const NOCARD="Click any game to see why it moved up or down.";
+  if(!g.s){W.querySelector(".say").textContent=NOCARD;W.append(el("p",{className:"lead"},"No review of this game mentioned an aspect, so aspects add nothing to its score."));return}
+  const con=A.map((a,i)=>({i,v:pref[i]*(g.s[i]??0)})),others=p.c.map(c=>D.games[c[0]].s).filter(Boolean);
+  con.forEach(c=>c.d=c.v-others.reduce((t,s)=>t+pref[c.i]*(s[c.i]??0),0)/others.length);     // how far above the average candidate
+  const fit=x.z>=0,rs=con.filter(c=>fit?c.d>.02&&c.v>0:c.d<-.02).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)).slice(0,2),names=rs.map(c=>cap(A[c.i])).join(" and ");
+  const agree=same||up===fit;
+  W.append(el("p",{className:"lead"},...(!rs.length?["It matches this player about as well as the other candidates do."]:[(agree?"":fit?"Other games gained more, although it is strong on ":"Other games dropped more, although it is weak on "),...(agree?[fit?"This game is strong where this player cares: ":"This game is weaker than the others on "]:[]),el("b",{},names),"."])));
+  if(fit)rs.forEach(({i})=>{const a=p.q[i]?.[0],b=g.q[i]?.[0];if(!a&&!b)return;const d=el("div",{className:"card"},el("h3",{},cap(A[i])));
+    d.append(el("p",{className:"who p"},"This player wrote"),el("blockquote",{},a?`“${a[0]}” `:"No English quote to show.",a?el("span",{className:"mute"},`about ${a[2]}`):""));
+    d.append(el("p",{className:"who q"},"Reviews of this game say"),el("blockquote",{},b?`“${b[0]}”`:"No English quote to show."));W.append(d)});
+  if(!W.querySelector(".card"))W.querySelector(".say").textContent=NOCARD;
+  if(changed)W.append(el("p",{className:"mute"},"The player's quotes support the original values, not your slider values."));
+  const N=el("details",{className:"more"},el("summary",{},"Show the numbers"));N.open=numOpen;N.ontoggle=()=>numOpen=N.open;W.append(N);
+  N.append(el("p",{style:"margin:8px 0 0"},`Match ${sg(x.asp)} in total, ${Math.abs(x.z).toFixed(1)} SD ${x.z<0?"below":"above"} the average of the 100 candidates. Match = player × game.`));
+  N.append(el("div",{className:"key"},el("span",{},el("i",{style:"background:var(--player)"}),"Player cares"),el("span",{},el("i",{style:"background:var(--game)"}),"Game score")));
+  N.append(el("div",{className:"asp mute"},el("span"),el("span",{style:"display:flex;justify-content:space-between"},el("span",{},"−1"),el("span",{},"0"),el("span",{},"+1")),el("span",{className:"num"},"Match")));
+  con.forEach(({i,v})=>N.append(el("div",{className:"asp",title:`${cap(A[i])}: player ${sg(pref[i])}, game ${sg(g.s[i]??0)} from ${g.c?g.c[i]:0} reviews`},el("span",{},cap(A[i])),
     el("span",{className:"tr"},bar(pref[i],1,"player","Player"),bar(g.s[i]??0,10,"game","Game")),el("span",{className:"num"},sg(v)))));
-  const top=con.filter(c=>Math.abs(c.v)>.005).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)).filter(c=>p.q[c.i]||g.q[c.i]).sort((a,b)=>!!(p.q[b.i]&&g.q[b.i])-!!(p.q[a.i]&&g.q[a.i])).slice(0,2);
-  W.append(el("h3",{},"Review quotes behind the score"));
-  if(!top.length)W.append(el("p",{className:"mute"},"No English quote available for this game."));
-  top.forEach(({i,v})=>{const a=p.q[i]?.[0],b=g.q[i]?.[0];W.append(el("b",{},`${cap(A[i])} ${sg(v)}`));const d=el("div",{className:"ev"});
-    d.append(el("b",{className:"p"},"Player"),el("blockquote",{},a?`“${a[0]}” `:"No English quote available.",a?el("span",{className:"mute"},`on ${a[2]}`):""));
-    d.append(el("b",{className:"q"},"Game"),el("blockquote",{},b?`“${b[0]}”`:"No English quote available."));W.append(d)});
-  if(changed)W.append(el("p",{className:"mute"},"Player quotes support the original profile, not your slider values."))}
+  N.append(el("p",{className:"mute"},[g.g,g.d].filter(Boolean).join(". ")))}
 function hl(T,qs){const low=T.toLowerCase(),sp=[];let lost=0;
   for(const[k,e]of qs){const q=e.trim();if(!q)continue;const s=low.indexOf(q.toLowerCase());s<0?lost++:sp.push([s,s+q.length,k])}
   const cut=[...new Set([0,T.length,...sp.flatMap(s=>s.slice(0,2))])].sort((a,b)=>a-b);
   return{lost,nodes:cut.slice(1).map((b,j)=>{const a=cut[j],k=sp.filter(s=>s[0]<=a&&s[1]>=b).map(s=>cap(A[s[2]]));return k.length?el("mark",{title:k.join(", ")},T.slice(a,b)):T.slice(a,b)})}}
 const lostNote=n=>n?` ${n} quote${n>1?"s are":" is"} not word for word in the review.`:"";
-const API="http://127.0.0.1:8010",EX=D.live.saved;const LOCAL=location.protocol==="file:",HOW=LOCAL?"Run start_live.bat, then check again.":"This tab works only on the presenters' laptop while their model is running. The other tabs work for everyone.";let busy=false,up=false;
+const API="http://127.0.0.1:8010",EX=D.live.saved;const LOCAL=location.protocol==="file:",HOW=LOCAL?"To type your own review, run start_live.bat, then check again.":"The examples work for everyone. Typing your own review works only on the presenters' laptop.";let busy=false,up=false;
 async function call(path,opt,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(API+path,{...opt,signal:c.signal});if(!r.ok)throw Error("HTTP "+r.status);return await r.json()}finally{clearTimeout(t)}}
 async function check(){const C=$("conn");C.dataset.on=1;C.textContent="Checking the connection…";
   try{await call("/v1/models",{},5000);up=true;C.textContent="● Connected to Qwen3-8B"}catch{up=false;C.textContent="○ Not connected. The examples show saved answers. "+HOW}}
