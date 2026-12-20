@@ -102,6 +102,14 @@ pqs = pqs[np.sign(pqs.pref) == np.sign(pqs.score)].sort_values("s", ascending=Fa
 pq = {}
 for r in pqs.itertuples():
     pq.setdefault(r.user, {}).setdefault(ASPECTS.index(r.aspect), []).append([r.evidence, SYM[r.polarity], items.name.get(r.appid, "a game")])
+# The key reviews of one demo case are in Polish, so the English filter drops them: hand-written translations
+CASE = hits[hits.appid == 3796620].sort_values("rank").user.iloc[-1]     # held-out game: Dead by Daylight: Five Nights at Freddy's
+for a, aspect, text_en in ((2102730, "audio", "probably the best-voiced killer in the whole game"),
+                           (2102730, "graphics", "the models of these characters look very good in the game")):
+    assert ((inter.user == CASE) & (inter.appid == a)).any()
+    pq.setdefault(CASE, {})[ASPECTS.index(aspect)] = [[text_en, "+", items.name[a] + ", translated from Polish"]]
+gq[3796620][ASPECTS.index("audio")].sort(key=lambda e: "voice lines" not in e[0])     # show the quote about the voice first
+gq[3796620][ASPECTS.index("graphics")].insert(0, ["Springtrap is such a great-looking character (translated from Polish)", "+"])
 
 # ---- write ----
 rd = lambda v: None if pd.isna(v) else round(float(v), 7)
