@@ -36,6 +36,7 @@ select{width:100%;padding:8px;background:var(--card);border:1px solid var(--mute
 .held .row{display:flex;align-items:center;justify-content:space-between;gap:20px}.held .row+.row{margin-top:8px}
 .held b.n{font-size:38px;line-height:1.1;white-space:nowrap;color:var(--game);font-variant-numeric:tabular-nums}
 .held .heldlink{font-size:18px}
+.mvs{display:flex;align-items:flex-end;gap:12px;flex:none}.mvs small{display:block;font-size:13px}.mvs .of{padding-bottom:6px}
 #facts{margin:0;padding-left:18px}#facts li{margin-bottom:3px}
 .more{margin-top:8px}
 .card{background:var(--card);border:1px solid var(--rule);border-radius:4px;padding:12px 14px;margin-bottom:12px}
@@ -48,8 +49,8 @@ select{width:100%;padding:8px;background:var(--card);border:1px solid var(--mute
 .lead{font-size:18px;line-height:1.4;margin:0 0 14px}
 .heldlink{border:0;background:none;padding:0;font-weight:700;text-decoration:underline;text-align:left}
 .bump{display:grid;grid-template-columns:minmax(0,1fr) 76px minmax(0,1fr)}
-.bump h3{height:22px;margin:0}.bump p{height:22px;margin:0 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bump svg{width:76px;display:block;margin-top:50px}
+.bump h3{height:22px;margin:0}.bump p{height:42px;margin:0 0 8px;overflow:hidden}
+.bump svg{width:76px;display:block;margin-top:72px}
 .g{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;height:44px;margin-bottom:4px;padding:0 10px;text-align:left;border:1px solid var(--rule);border-radius:4px;background:var(--card)}
 .g:hover{border-color:var(--ink)}
 .g[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
@@ -116,13 +117,13 @@ thead button[aria-pressed=true]{border-color:var(--game)}
   </div>
   <div>
     <h2><span class="no">2</span>The right answer</h2>
-    <p class="say">The system never saw this choice. The closer to #1, the better the recommendation.</p>
+    <p class="say">From real Steam data, hidden from the system. A good system ranks it close to #1.</p>
     <div id="held" class="held" aria-live="polite"></div>
-    <h2><span class="no">3</span>Two rankings of the same 100 games</h2>
+    <h2><span class="no">3</span>Our system ranks the same 100 games twice</h2>
     <div class="bump">
       <div><h3>Before</h3><p class="say" id="lsub"></p><div id="left"></div></div>
       <svg id="lines" preserveAspectRatio="none" aria-hidden="true"></svg>
-      <div><h3>After</h3><p class="say">Also uses what they care about</p><div id="right"></div></div>
+      <div><h3>After</h3><p class="say">Baseline + what this player cares about, read from their reviews by an LLM</p><div id="right"></div></div>
     </div>
     <details>
       <summary>Details</summary>
@@ -208,9 +209,9 @@ function render(){
   const pa=L.filter(x=>x.hit&&x.a>TOP).sort((x,y)=>x.a-y.a),pb=L.filter(x=>x.hit&&x.b>TOP).sort((x,y)=>x.b-y.b),np=Math.max(pa.length,pb.length),ht=TOP*48+(np?16+np*48:0);
   const H=$("held");H.replaceChildren();const hs=L.filter(x=>x.hit);
   if(!hs.length)H.append("None of the games this player recommended later are among the 100 candidates.");
-  $("lsub").textContent=t?"Similar players and games, plus text models":"Similar players and games only";
+  $("lsub").textContent=t?"Stronger baseline: also compares review texts":"Baseline: similar players (ALS) and similar game descriptions (text embedding)";
   hs.forEach(x=>{const k=el("button",{className:"heldlink"},D.games[x.id].n);k.onclick=()=>pick(x.id);
-    H.append(el("div",{className:"row"},el("div",{},el("div",{},"The game this player really recommended later"+(changed?" (with your slider values)":"")),k),el("b",{className:"n"},`#${x.a} → #${x.b}`)))});
+    H.append(el("div",{className:"row"},el("div",{},el("div",{},"The game this player really recommended later"+(changed?" (with your slider values)":"")),k),el("div",{className:"mvs"},el("div",{},el("small",{},"Before"),el("b",{className:"n"},`#${x.a}`)),el("b",{className:"n"},"→"),el("div",{},el("small",{},"After"),el("b",{className:"n"},`#${x.b}`)),el("small",{className:"of"},"of 100"))))});
   const row=(x,r,o)=>{const e=el("button",{className:"g"+(x.hit?" hit":""),title:D.games[x.id].n},el("span",{className:"num"},r),el("span",{className:"t"},D.games[x.id].n),el("span",{className:"mv"},o));
     e.setAttribute("aria-pressed",x.id===sel);e.onclick=()=>pick(x.id);return e};
   $("left").replaceChildren(...L.filter(x=>x.a<=TOP).sort((x,y)=>x.a-y.a).map(x=>row(x,x.a,x.b>TOP?`to #${x.b}`:"")));
