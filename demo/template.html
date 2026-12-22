@@ -171,7 +171,7 @@ const D=/*DATA*/null;
 const $=i=>document.getElementById(i),A=D.aspects,GL={"+":"+","-":"−","0":"○"};
 const el=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p))a in e&&a!=="style"?e[a]=v:e.setAttribute(a,v);e.append(...k);return e};
 const cap=s=>s[0].toUpperCase()+s.slice(1),sg=(v,d=2)=>(v<-.5*10**-d?"−":v>=.5*10**-d?"+":"")+Math.abs(v).toFixed(d);
-const TOP=5,FIRST=D.players.findIndex(p=>p.c.some(c=>c[4]&&D.games[c[0]].n.includes("Five Nights at Freddy")));     // rows shown per list; the page opens on the case in the talk
+const TOP=5,FIRST=D.players.findIndex(p=>p.group==="slide");     // rows shown per list; the page opens on the first case of the slides
 let pi=0,pref=[],sel=null,L=[],SL=[],numOpen=false;
 function ranks(cs,pf,w){
   const asp=cs.map(c=>{const s=D.games[c[0]].s;return s?s.reduce((t,v,i)=>t+(v??0)*(pf[i]??0),0):null});
@@ -181,10 +181,10 @@ function ranks(cs,pf,w){
   const o=sc.map((_,i)=>i).sort((a,b)=>sc[b]-sc[a]||a-b),r=[];o.forEach((i,k)=>r[i]=k+1);
   return{r,asp,z}}
 function selfCheck(exp){let bad=0,n=0;D.players.forEach((p,i)=>["base","base_aspect","text","text_aspect"].forEach((m,j)=>ranks(p.c,p.pref,D.weights[m]).r.forEach((v,k)=>{n++;if(v!==exp[i*4+j][k])bad++})));return{n,bad}}
-const GN={up:"Aspect moves their held-out game up",mixed:"One held-out game up, another down",same:"No change",down:"Aspect moves their held-out game down",none:"No held-out game in the 100 candidates"};
+const GN={slide:"Cases on our slides (validation lists)",up:"Aspect moves their held-out game up",mixed:"One held-out game up, another down",same:"No change",down:"Aspect moves their held-out game down",none:"No held-out game in the 100 candidates"};
 function init(){
   for(const g in GN){const o=el("optgroup",{label:GN[g]});D.players.forEach((p,i)=>{if(p.group!==g)return;const h=p.c.find(c=>c[4]);
-    o.append(el("option",{value:i},`Player ${String(i+1).padStart(2,"0")}`+(h?` · ${D.games[h[0]].n}`:"")))});if(o.children.length)$("player").append(o)}
+    o.append(el("option",{value:i},p.label||`Player ${String(p.no).padStart(2,"0")}`+(h?` · ${D.games[h[0]].n}`:"")))});if(o.children.length)$("player").append(o)}
   A.forEach((a,i)=>{const r=el("input",{type:"range",min:-1,max:1,step:.05,id:"s"+i});
     r.oninput=()=>{pref[i]=+r.value;$("v"+i).textContent=sg(pref[i]);render()};
     $("sliders").append(SL[i]=el("div",{className:"sl",id:"r"+i},el("label",{htmlFor:"s"+i},cap(a)),r,el("span",{className:"num mute",id:"v"+i})))});
@@ -211,7 +211,7 @@ function render(){
   if(!hs.length)H.append("None of the games this player recommended later are among the 100 candidates.");
   $("lsub").textContent=t?"Stronger baseline: also compares review texts":"Baseline: similar players (ALS) and similar game descriptions (text embedding)";
   hs.forEach(x=>{const k=el("button",{className:"heldlink"},D.games[x.id].n);k.onclick=()=>pick(x.id);
-    H.append(el("div",{className:"row"},el("div",{},el("div",{},"The game this player really recommended later"+(changed?" (with your slider values)":"")),k),el("div",{className:"mvs"},el("div",{},el("small",{},"Before"),el("b",{className:"n"},`#${x.a}`)),el("b",{className:"n"},"→"),el("div",{},el("small",{},"After"),el("b",{className:"n"},`#${x.b}`)),el("small",{className:"of"},"of 100"))))});
+    H.append(el("div",{className:"row"},el("div",{},el("div",{},"The game this player really recommended later"+(changed?" (with your slider values)":"")),k),el("div",{className:"mvs"},el("div",{},el("small",{},"Before"),el("b",{className:"n"},`#${x.a}`)),el("b",{className:"n"},"→"),el("div",{},el("small",{},"After"),el("b",{className:"n"},`#${x.b}`)),el("small",{className:"of"},"of 100"))));if(p.sampled)H.append(el("div",{className:"row mute"},"These 100 games are a test list: this game plus 99 games with a similar number of reviews, as on our slides."))});
   const row=(x,r,o)=>{const e=el("button",{className:"g"+(x.hit?" hit":""),title:D.games[x.id].n},el("span",{className:"num"},r),el("span",{className:"t"},D.games[x.id].n),el("span",{className:"mv"},o));
     e.setAttribute("aria-pressed",x.id===sel);e.onclick=()=>pick(x.id);return e};
   $("left").replaceChildren(...L.filter(x=>x.a<=TOP).sort((x,y)=>x.a-y.a).map(x=>row(x,x.a,x.b>TOP?`to #${x.b}`:"")));
@@ -222,7 +222,7 @@ function render(){
     l.setAttribute("stroke",x.hit?"#B35438":on?"#192F3A":"#AEB7B2");l.setAttribute("stroke-width",on?3:1.5);l.setAttribute("vector-effect","non-scaling-stroke");return l}));
   $("lines").setAttribute("viewBox",`0 0 76 ${ht}`);$("lines").style.height=ht+"px";
   for(const[i,pin,k]of[["left",pa,"a"],["right",pb,"b"]])pin.forEach((x,j)=>{const e=row(x,x[k],"");if(!j)e.style.marginTop="20px";$(i).append(e)});
-  const s=D.all[t?1:0];$("honest").textContent=`These players were selected to show different cases. Across all ${D.nhits} held-out games that reached a Top-100, adding aspect here moves ${s.up} up and ${s.down} down, and the number in the Top 10 goes from ${s.top_before} to ${s.top_after}. The significant gain we report (NDCG@10 0.1755 to 0.1895) comes from the count-matched sampled evaluation.`;
+  const s=D.all[t?1:0];$("honest").textContent=p.sampled?`A validation case from our slides. Across all test lists of this kind, adding aspect raises the top-10 hit rate from ${t?"29.65% to 32.10%":"21.97% to 24.18%"}, and NDCG@10 from ${t?"0.1755 to 0.1895":"0.1292 to 0.1415"}.`:`These players were selected to show different cases. Across all ${D.nhits} held-out games that reached a Top-100, adding aspect here moves ${s.up} up and ${s.down} down, and the number in the Top 10 goes from ${s.top_before} to ${s.top_after}. The significant gain we report (NDCG@10 0.1755 to 0.1895) comes from the count-matched sampled evaluation.`;
   why(changed)}
 function pick(id){sel=id;render()}
 function bar(v,top,col,name){const w=Math.abs(v)*50;return el("i",{title:`${name} ${sg(v)}`,style:`top:${top}px;width:${w}%;${v<0?"right":"left"}:50%;background:var(--${col});border-radius:${v<0?"3px 0 0 3px":"0 3px 3px 0"}`})}

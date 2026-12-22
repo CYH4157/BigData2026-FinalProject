@@ -93,13 +93,44 @@ order = {"up": 0, "mixed": 1, "same": 2, "down": 3, "none": 4}
 FEATURED = hits[hits.appid == FEATURED_GAME].user.iloc[0]
 chosen.sort(key=lambda u: (u != FEATURED, order[group(u)], -abs(best.gain.get(u, 0))))
 assert chosen[0] == FEATURED
+# ---- the two cases on the demo slides: validation lists of 12_aspect_rerank.py (1 positive in column 0 + 99 count-matched games) ----
+SLIDES = [(21, "Slides 5–6 · Boneraiser Minions"), (415, "Slide 6 · Is this Game Trying to Kill Me?")]     # rows of the validation lists
+sv = np.load(H / "eval/sampled_val_matched.npz")
+val = pd.read_parquet(H / "data/val.parquet")
+
+
+def zrow(v):
+    v = np.asarray(v, float)
+    sd = np.nanstd(v)
+    return np.nan_to_num((v - np.nanmean(v)) / sd if sd > 0 else v * 0)
+
+
+slide = []
+for k, label in SLIDES:
+    u = int(sv["user"][k])
+    ap = sv["appid"][k]
+    zz = {f: zrow(sv[f][k]) for f in ("hybrid", "review_qwen", "cross")}
+    gi = G.reindex(ap)
+    asp = np.where(gi.notna().any(axis=1).values, np.nansum(gi.values * P.loc[u].fillna(0).values, 1), np.nan)
+    za = zrow(asp)
+    rk = {}
+    for m, (r, x, a) in MODES.items():
+        sc = zz["hybrid"] + r * zz["review_qwen"] + x * zz["cross"] + a * za
+        o = sorted(range(100), key=lambda i: (-sc[i], i))
+        rk[m] = [o.index(i) + 1 for i in range(100)]
+    slide.append(dict(u=u, label=label, ap=ap, z=zz, rk=rk))
+assert [(s["rk"]["base"][0], s["rk"]["base_aspect"][0]) for s in slide] == [(31, 8), (11, 22)], [(s["rk"]["base"][0], s["rk"]["base_aspect"][0]) for s in slide]
+shide = {a for s in slide for a in s["ap"] if a in adult and items.name.get(a) != "Boneraiser Minions"}   # shown, name hidden: removing them would change the ranks
+
 pd.DataFrame({"player": [f"Player {i + 1:02d}" for i in range(len(chosen))], "steam_id": chosen,
               "group": [group(u) for u in chosen]}).to_csv(OUT / "player_map.csv", index=False)
+pd.DataFrame({"player": [s["label"] for s in slide], "steam_id": [s["u"] for s in slide], "group": "slide"}).to_csv(OUT / "player_map.csv", mode="a", header=False, index=False)
 
 # ---- quotes ----
-cand = set(c[c.user.isin(chosen)].appid)
+cand = set(c[c.user.isin(chosen)].appid) | {int(a) for s in slide for a in s["ap"]}
+quser = chosen + [s["u"] for s in slide]
 op = pd.read_parquet(H / "absa/absa_llm_full.parquet")
-need = inter[inter.appid.isin(cand) | inter.user.isin(chosen)]     # only these reviews, before the slow text filters
+need = inter[(inter.appid.isin(cand) & ~inter.appid.isin(shide)) | inter.user.isin(quser)]     # only these reviews, before the slow text filters
 op = op[op.recommendationid.isin(need.recommendationid)].merge(
     need[["recommendationid", "user", "appid", "language"]], on="recommendationid")
 op = op[op.grounded & op.evidence.str.len().between(12, 170) & ~op.evidence.str.contains(RUDE + "|" + ADULT, case=False, regex=True)]
@@ -114,7 +145,7 @@ q = q.sort_values("fit", ascending=False).drop_duplicates(["recommendationid", "
 gq = {}
 for r in q.itertuples():
     gq.setdefault(r.appid, {}).setdefault(ASPECTS.index(r.aspect), []).append([r.evidence, SYM[r.polarity]])
-pqs = op[op.user.isin(chosen)].assign(s=lambda d: d.feature.abs())
+pqs = op[op.user.isin(quser)].assign(s=lambda d: d.feature.abs())
 pqs = pqs[(pqs.polarity != "neutral") & (pqs.feature != 0)]
 pqs["pref"] = pqs.polarity.map({"praise": 1, "complaint": -1}) * pqs.feature
 pqs = pqs.merge(player[["user", "aspect", "score"]], on=["user", "aspect"])
@@ -138,17 +169,32 @@ games = {}
 for a in cand:
     it = items.loc[a]
     d = re.sub(r"\s+", " ", it.short_description or "")
+    if a in shide:
+        games[int(a)] = {"n": "Adult title (name hidden)", "g": "", "d": "", "s": [rd(v) for v in G.loc[a]] if a in G.index else None,
+                         "c": [int(v) for v in cnt.loc[a]] if a in cnt.index else None, "q": {}}
+        continue
     games[int(a)] = {"n": it["name"], "g": it.genres or "", "d": d if len(d) <= 170 else d[:167].rsplit(" ", 1)[0] + "…",
                      "s": [rd(v) for v in G.loc[a]] if a in G.index else None,
                      "c": [int(v) for v in cnt.loc[a]] if a in cnt.index else None, "q": gq.get(a, {})}
 players = []
-for u in chosen:
+for s in slide:
+    u = s["u"]
+    h = inter[inter.user == u].sort_values("timestamp_updated", ascending=False)
+    liked = h[h.voted_up & ~h.appid.isin(adult)]
+    players.append({
+        "group": "slide", "label": s["label"], "sampled": 1, "reviews": len(h), "liked": len(liked),
+        "recent": [items.name[a] for a in liked.appid if a in items.index][:4],
+        "held": int((val.user == u).sum()), "pref": [rd(v) for v in P.loc[u]], "q": pq.get(u, {}),
+        "c": [[int(a), round(b, 7), round(r, 7), round(x, 7), int(i == 0)] for i, (a, b, r, x) in
+              enumerate(zip(s["ap"], s["z"]["hybrid"], s["z"]["review_qwen"], s["z"]["cross"]))],
+    })
+for n, u in enumerate(chosen, 1):
     t = c[c.user == u].sort_values("rank")
     i = t.index
     h = hist[hist.user == u].sort_values("timestamp_updated", ascending=False)
     liked = h[h.voted_up]
     players.append({
-        "group": group(u), "reviews": len(h), "liked": len(liked),
+        "group": group(u), "no": n, "reviews": len(h), "liked": len(liked),
         "recent": [items.name[a] for a in liked.appid if a in items.index][:4],
         "held": int((test.user == u).sum()), "pref": [rd(v) for v in P.loc[u]], "q": pq.get(u, {}),
         "c": [[int(a), round(b, 7), round(r, 7), round(x, 7), int(rel)] for a, b, r, x, rel in
@@ -195,7 +241,7 @@ assert page.count("/*DATA*/null") == 1
 (OUT / "index.html").write_text(page.replace("/*DATA*/null", blob), encoding="utf-8")
 
 # expected ranks, for checking the page's own arithmetic
-chk = [[int(v) for v in c[c.user == u].sort_values("rank")["r_" + m]] for u in chosen for m in MODES]
+chk = [s["rk"][m] for s in slide for m in MODES] + [[int(v) for v in c[c.user == u].sort_values("rank")["r_" + m]] for u in chosen for m in MODES]
 (OUT / "expected_ranks.json").write_text(json.dumps(chk))
 gr = pd.Series([group(u) for u in chosen]).value_counts().to_dict()
 print(f"{len(chosen)} players {gr}; {len(games)} games, {sum(bool(x['q']) for x in games.values())} with quotes; "
